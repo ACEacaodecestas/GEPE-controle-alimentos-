@@ -22755,7 +22755,16 @@ async function renderReport() {
     );
 
 
-  const presentPeopleRows =
+  /*
+    ACE V169 — Relatório Geral de Presença.
+
+    Primeiro mantém cada presença real do período:
+    uma pessoa conta no máximo uma vez por dia.
+
+    Depois agrupa pela própria pessoa, evitando nomes repetidos
+    no relatório mensal e contando quantas vezes ela esteve presente.
+  */
+  const presentAttendanceRows =
     presentDates
       .flatMap(
         ([, peopleIds]) =>
@@ -22791,7 +22800,64 @@ async function renderReport() {
               };
 
             })
-      )
+      );
+
+
+  const presentPeopleMap =
+    new Map();
+
+
+  presentAttendanceRows
+    .forEach(
+      row => {
+
+        /*
+          O ID da pessoa é a chave principal.
+          A matrícula entra apenas como fallback defensivo,
+          sem agrupar pessoas diferentes que possuam o mesmo nome.
+        */
+        const personKey =
+          Number.isFinite(
+            Number(
+              row.personId
+            )
+          )
+            ? `id:${Number(row.personId)}`
+            : `matricula:${String(row.registration || "").trim()}|nome:${String(row.name || "").trim()}`;
+
+
+        const current =
+          presentPeopleMap.get(
+            personKey
+          );
+
+
+        if (current) {
+
+          current.presenceCount +=
+            1;
+
+        } else {
+
+          presentPeopleMap.set(
+            personKey,
+            {
+              ...row,
+              presenceCount:
+                1
+            }
+          );
+
+        }
+
+      }
+    );
+
+
+  const presentPeopleRows =
+    [
+      ...presentPeopleMap.values()
+    ]
       .sort(
         (a, b) => {
 
@@ -22805,12 +22871,14 @@ async function renderReport() {
       );
 
 
-  // Quantidade real de pessoas marcadas como presentes.
-  // Em relatório de um único dia, mostra exatamente quantas
-  // pessoas foram ativadas na Presença.
-  // Em um período com vários dias, soma as presenças de cada dia.
-  const presentPeopleCount =
+  // Pessoas diferentes presentes no período.
+  const uniquePresentPeopleCount =
     presentPeopleRows.length;
+
+
+  // Total de marcações de presença no intervalo.
+  const presentAttendanceCount =
+    presentAttendanceRows.length;
 
 
   const reportPeriodText =
@@ -23054,11 +23122,11 @@ async function renderReport() {
 
       <div class="card">
 
-        <span>Presentes</span>
+        <span>Pessoas presentes</span>
 
         <strong>
           ${fmt(
-            presentPeopleCount
+            uniquePresentPeopleCount
           )}
         </strong>
 
@@ -23203,23 +23271,50 @@ async function renderReport() {
               font-size:11px;
             "
           >
-            Relação das pessoas registradas como presentes, com nome e matrícula.
+            Uma linha por pessoa, com a quantidade de presenças registradas no período.
           </div>
         </div>
 
         <div
           style="
-            min-width:110px;
-            padding:9px 12px;
-            border-radius:999px;
-            background:#e7f2fa;
-            color:#0b426d;
-            font-size:12px;
-            font-weight:950;
-            text-align:center;
+            display:flex;
+            align-items:center;
+            justify-content:flex-end;
+            gap:8px;
+            flex-wrap:wrap;
           "
         >
-          ${fmt(presentPeopleCount)} presença(s)
+
+          <div
+            style="
+              min-width:120px;
+              padding:9px 12px;
+              border-radius:999px;
+              background:#e7f2fa;
+              color:#0b426d;
+              font-size:12px;
+              font-weight:950;
+              text-align:center;
+            "
+          >
+            ${fmt(uniquePresentPeopleCount)} pessoa(s)
+          </div>
+
+          <div
+            style="
+              min-width:130px;
+              padding:9px 12px;
+              border-radius:999px;
+              background:#edf8f2;
+              color:#087443;
+              font-size:12px;
+              font-weight:950;
+              text-align:center;
+            "
+          >
+            ${fmt(presentAttendanceCount)} presença(s)
+          </div>
+
         </div>
 
       </div>
@@ -23241,6 +23336,13 @@ async function renderReport() {
                   x =>
                     esc(
                       x.registration
+                    )
+                ],
+                [
+                  "Presenças no período",
+                  x =>
+                    fmt(
+                      x.presenceCount
                     )
                 ]
               ],
@@ -28609,20 +28711,24 @@ async function generateSignedReportPDF() {
 
 
         // Presentes:
-        // Nome | Matrícula
+        // Nome | Matrícula | Presenças no período
         if (
-          headers.length === 2 &&
+          headers.length === 3 &&
           headers.includes(
             "nome"
           ) &&
           headers.includes(
             "matrícula"
+          ) &&
+          headers.includes(
+            "presenças no período"
           )
         ) {
 
           applyWidths([
-            "72%",
-            "28%"
+            "58%",
+            "22%",
+            "20%"
           ]);
 
         }
