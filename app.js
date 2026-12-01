@@ -665,8 +665,7 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
       '#loginScreen .login-logo img[src*="ace-cesta"]',
       '.ace-header-v6 .ace-logo-v6 img[src*="ace-cesta"]',
       '#aceMobileHeader img.ace-mobile-logo[src*="ace-cesta"]',
-      '#aceMobileDrawer .ace-drawer-head img[src*="ace-cesta"]',
-      '.ace-desk-logo-visual img[src*="ace-cesta"]'
+      '#aceMobileDrawer .ace-drawer-head img[src*="ace-cesta"]'
     ];
 
 
