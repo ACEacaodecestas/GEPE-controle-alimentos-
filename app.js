@@ -531,7 +531,7 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
         imgRect.height *
         (
           isDesktopHeaderLogo
-            ? 0.16
+            ? 0.045
             : 0.37
         )
       );
@@ -76339,11 +76339,11 @@ function openAceAccessibility() {
         html body.ace-desktop-workspace{--ace-side:246px}
         html body.ace-desktop-workspace.ace-desktop-collapsed{--ace-side:78px}
         html body.ace-desktop-workspace > .tabs,html body.ace-desktop-workspace #aceMenuOutsideHost,html body.ace-desktop-workspace #aceDesktopGroupedPopup{display:none!important}
-        html body.ace-desktop-workspace .ace-header-v6{display:flex!important;align-items:center!important;gap:18px!important;position:relative!important;height:auto!important;min-height:104px!important;width:calc(100% - var(--ace-side))!important;margin:0 0 0 var(--ace-side)!important;padding:18px 28px!important;box-sizing:border-box!important;background:linear-gradient(110deg,#10486c,#096a93)!important;border:0!important;border-bottom:3px solid #2eb28b!important;box-shadow:none!important;isolation:auto!important;overflow:visible!important}
+        html body.ace-desktop-workspace .ace-header-v6{display:flex!important;align-items:center!important;gap:18px!important;position:relative!important;height:auto!important;min-height:114px!important;width:calc(100% - var(--ace-side))!important;margin:0 0 0 var(--ace-side)!important;padding:18px 28px!important;box-sizing:border-box!important;background:linear-gradient(110deg,#10486c,#096a93)!important;border:0!important;border-bottom:3px solid #2eb28b!important;box-shadow:none!important;isolation:auto!important;overflow:visible!important}
         html body.ace-desktop-workspace .ace-header-v6::before,html body.ace-desktop-workspace .ace-header-v6::after{display:none!important}
-        html body.ace-desktop-workspace .ace-header-v6 .ace-logo-v6{position:static!important;display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 64px!important;width:64px!important;height:64px!important;min-width:0!important;padding:0!important;margin:0!important;transform:none!important;background:transparent!important;border:0!important}
+        html body.ace-desktop-workspace .ace-header-v6 .ace-logo-v6{position:static!important;display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 64px!important;width:64px!important;height:64px!important;min-width:0!important;padding:0!important;margin:0!important;transform:translateY(9px)!important;background:transparent!important;border:0!important}
         html body.ace-desktop-workspace .ace-header-v6 .ace-logo-v6 img{width:64px!important;height:64px!important;max-width:64px!important;max-height:64px!important;object-fit:contain!important;margin:0!important;transform:none!important;filter:none!important}
-        html body.ace-desktop-workspace .ace-header-v6 .ace-title-v6{position:static!important;display:block!important;flex:1 1 260px!important;min-width:0!important;margin:0!important;padding:0!important;text-align:left!important;transform:none!important}
+        html body.ace-desktop-workspace .ace-header-v6 .ace-title-v6{position:static!important;display:block!important;flex:1 1 260px!important;min-width:0!important;margin:0!important;padding:0!important;text-align:left!important;transform:translateY(9px)!important}
         html body.ace-desktop-workspace .ace-header-v6 .ace-name-v6{font-size:13px!important;font-weight:650!important;line-height:1.3!important;letter-spacing:.03em!important;color:#d6edf6!important;margin:0 0 5px!important;white-space:normal!important}
         html body.ace-desktop-workspace .ace-header-v6 h1{font-size:25px!important;font-weight:800!important;line-height:1.2!important;letter-spacing:-.5px!important;color:#fff!important;margin:0!important;white-space:normal!important;overflow-wrap:break-word!important;text-shadow:none!important}
         html body.ace-desktop-workspace .ace-header-v6 #userBar{position:relative!important;inset:auto!important;order:4!important;display:flex!important;align-items:center!important;flex:0 1 auto!important;gap:8px!important;margin:0!important;padding:0!important;max-width:270px!important;min-width:0!important}
