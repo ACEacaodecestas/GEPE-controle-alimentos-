@@ -480,9 +480,21 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
     }
 
 
+    const isDesktopHeaderLogo =
+      Boolean(
+        img.closest(
+          ".ace-header-v6 .ace-logo-v6"
+        )
+      );
+
+
     const width =
       imgRect.width *
-      0.82;
+      (
+        isDesktopHeaderLogo
+          ? 0.76
+          : 0.82
+      );
 
     const height =
       width *
@@ -496,10 +508,20 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
       ) +
       (
         imgRect.width *
-        0.04
+        (
+          isDesktopHeaderLogo
+            ? 0.08
+            : 0.04
+        )
       );
 
 
+    /*
+      Na tela principal desktop, o gorro precisa ficar mais baixo,
+      encostando visualmente no topo da cesta.
+
+      Splash/login/mobile mantêm a posição anterior, que já ficou boa.
+    */
     const top =
       (
         imgRect.top -
@@ -507,7 +529,11 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
       ) -
       (
         imgRect.height *
-        0.37
+        (
+          isDesktopHeaderLogo
+            ? 0.16
+            : 0.37
+        )
       );
 
 
