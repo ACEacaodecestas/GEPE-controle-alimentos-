@@ -531,7 +531,7 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
         imgRect.height *
         (
           isDesktopHeaderLogo
-            ? 0.045
+            ? 0.10
             : 0.37
         )
       );
