@@ -185,6 +185,556 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
 })();
 
 
+// ============================================================
+// ACE V170 — GORRO DE PAPAI NOEL NA LOGO
+//
+// - NÃO altera ace-cesta.png.
+// - O gorro é um SVG transparente embutido no próprio app.js.
+// - Aparece sobre a logo sem cobrir a cesta.
+// - Funciona no desktop, celular, login, splash e menus.
+// ============================================================
+
+(function installAceChristmasHatV170() {
+
+  const STYLE_ID =
+    "aceChristmasHatStyleV170";
+
+  const HAT_CLASS =
+    "ace-christmas-hat-v170";
+
+  const HOST_CLASS =
+    "ace-christmas-logo-host-v170";
+
+
+  if (
+    document.getElementById(
+      STYLE_ID
+    )
+  ) {
+    return;
+  }
+
+
+  const style =
+    document.createElement(
+      "style"
+    );
+
+
+  style.id =
+    STYLE_ID;
+
+
+  style.textContent = `
+
+    .${HOST_CLASS}{
+      position:relative !important;
+      overflow:visible !important;
+    }
+
+    .${HAT_CLASS}{
+      position:absolute !important;
+      z-index:50 !important;
+      display:block !important;
+      pointer-events:none !important;
+      user-select:none !important;
+      transform-origin:center center !important;
+      filter:drop-shadow(0 3px 4px rgba(0,0,0,.22));
+    }
+
+    .${HAT_CLASS} svg{
+      display:block !important;
+      width:100% !important;
+      height:100% !important;
+      overflow:visible !important;
+    }
+
+    @media print{
+      .${HAT_CLASS}{
+        display:none !important;
+      }
+    }
+
+  `;
+
+
+  (
+    document.head ||
+    document.documentElement
+  ).appendChild(
+    style
+  );
+
+
+  function createHatElement() {
+
+    const hat =
+      document.createElement(
+        "span"
+      );
+
+
+    hat.className =
+      HAT_CLASS;
+
+    hat.setAttribute(
+      "aria-hidden",
+      "true"
+    );
+
+
+    hat.innerHTML = `
+
+      <svg
+        viewBox="0 0 150 105"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+
+        <defs>
+
+          <linearGradient
+            id="aceHatRedV170"
+            x1="0"
+            y1="0"
+            x2="1"
+            y2="1"
+          >
+            <stop
+              offset="0%"
+              stop-color="#ff3b36"
+            />
+            <stop
+              offset="52%"
+              stop-color="#d91f26"
+            />
+            <stop
+              offset="100%"
+              stop-color="#a80f18"
+            />
+          </linearGradient>
+
+
+          <linearGradient
+            id="aceHatWhiteV170"
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="1"
+          >
+            <stop
+              offset="0%"
+              stop-color="#ffffff"
+            />
+            <stop
+              offset="100%"
+              stop-color="#e9edf1"
+            />
+          </linearGradient>
+
+
+          <filter
+            id="aceHatSoftShadowV170"
+            x="-25%"
+            y="-25%"
+            width="150%"
+            height="160%"
+          >
+            <feDropShadow
+              dx="0"
+              dy="3"
+              stdDeviation="3"
+              flood-color="#000000"
+              flood-opacity=".24"
+            />
+          </filter>
+
+        </defs>
+
+
+        <g
+          filter="url(#aceHatSoftShadowV170)"
+          transform="rotate(-5 72 55)"
+        >
+
+          <path
+            d="
+              M31 65
+              C39 41 50 22 69 12
+              C82 5 96 7 105 17
+              C116 29 120 43 126 58
+              C111 48 98 45 85 47
+              C70 50 58 59 48 69
+              Z
+            "
+            fill="url(#aceHatRedV170)"
+          />
+
+
+          <path
+            d="
+              M87 18
+              C105 26 117 40 126 58
+              C113 52 102 49 91 49
+              C99 39 99 28 87 18
+              Z
+            "
+            fill="#c51620"
+            opacity=".82"
+          />
+
+
+          <path
+            d="
+              M24 63
+              C43 57 64 55 84 56
+              C99 56 111 59 123 63
+              C125 69 124 75 119 80
+              C99 75 80 73 60 74
+              C47 74 35 76 25 80
+              C20 74 20 68 24 63
+              Z
+            "
+            fill="url(#aceHatWhiteV170)"
+          />
+
+
+          <path
+            d="
+              M28 67
+              C44 62 61 61 79 61
+              C96 61 108 63 119 67
+            "
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="4"
+            stroke-linecap="round"
+            opacity=".92"
+          />
+
+
+          <circle
+            cx="128"
+            cy="64"
+            r="13"
+            fill="url(#aceHatWhiteV170)"
+          />
+
+
+          <circle
+            cx="124"
+            cy="60"
+            r="5"
+            fill="#ffffff"
+            opacity=".82"
+          />
+
+        </g>
+
+      </svg>
+
+    `;
+
+
+    return hat;
+
+  }
+
+
+  function positionHat(
+    img,
+    hat
+  ) {
+
+    if (
+      !img ||
+      !hat ||
+      !img.isConnected ||
+      !hat.isConnected
+    ) {
+      return;
+    }
+
+
+    const host =
+      hat.parentElement;
+
+
+    if (!host) {
+      return;
+    }
+
+
+    const hostRect =
+      host.getBoundingClientRect();
+
+    const imgRect =
+      img.getBoundingClientRect();
+
+
+    if (
+      !imgRect.width ||
+      !imgRect.height
+    ) {
+      return;
+    }
+
+
+    const width =
+      imgRect.width *
+      0.82;
+
+    const height =
+      width *
+      0.70;
+
+
+    const left =
+      (
+        imgRect.left -
+        hostRect.left
+      ) +
+      (
+        imgRect.width *
+        0.04
+      );
+
+
+    const top =
+      (
+        imgRect.top -
+        hostRect.top
+      ) -
+      (
+        imgRect.height *
+        0.37
+      );
+
+
+    Object.assign(
+      hat.style,
+      {
+        width:
+          `${width}px`,
+        height:
+          `${height}px`,
+        left:
+          `${left}px`,
+        top:
+          `${top}px`
+      }
+    );
+
+  }
+
+
+  function decorateLogo(
+    img
+  ) {
+
+    if (
+      !(img instanceof HTMLImageElement)
+    ) {
+      return;
+    }
+
+
+    if (
+      img.dataset
+        .aceChristmasHatV170 ===
+      "1"
+    ) {
+      return;
+    }
+
+
+    const host =
+      img.parentElement;
+
+
+    if (!host) {
+      return;
+    }
+
+
+    img.dataset
+      .aceChristmasHatV170 =
+      "1";
+
+
+    host.classList.add(
+      HOST_CLASS
+    );
+
+
+    const hat =
+      createHatElement();
+
+
+    host.appendChild(
+      hat
+    );
+
+
+    const update =
+      () =>
+        positionHat(
+          img,
+          hat
+        );
+
+
+    if (
+      img.complete
+    ) {
+
+      window.requestAnimationFrame(
+        update
+      );
+
+    } else {
+
+      img.addEventListener(
+        "load",
+        update,
+        {
+          once:
+            true
+        }
+      );
+
+    }
+
+
+    window.setTimeout(
+      update,
+      60
+    );
+
+
+    window.setTimeout(
+      update,
+      300
+    );
+
+
+    if (
+      "ResizeObserver" in
+      window
+    ) {
+
+      const observer =
+        new ResizeObserver(
+          update
+        );
+
+
+      observer.observe(
+        img
+      );
+
+      observer.observe(
+        host
+      );
+
+    }
+
+
+    window.addEventListener(
+      "resize",
+      update,
+      {
+        passive:
+          true
+      }
+    );
+
+  }
+
+
+  function scanChristmasLogos() {
+
+    const selectors = [
+      '#aceStartupShield img[src*="ace-cesta"]',
+      '#loginScreen .login-logo img[src*="ace-cesta"]',
+      '.ace-header-v6 .ace-logo-v6 img[src*="ace-cesta"]',
+      '#aceMobileHeader img.ace-mobile-logo[src*="ace-cesta"]',
+      '#aceMobileDrawer .ace-drawer-head img[src*="ace-cesta"]',
+      '.ace-desk-logo-visual img[src*="ace-cesta"]'
+    ];
+
+
+    document
+      .querySelectorAll(
+        selectors.join(",")
+      )
+      .forEach(
+        decorateLogo
+      );
+
+  }
+
+
+  function startChristmasLogoObserver() {
+
+    scanChristmasLogos();
+
+
+    const observer =
+      new MutationObserver(
+        () =>
+          scanChristmasLogos()
+      );
+
+
+    observer.observe(
+      document.documentElement,
+      {
+        childList:
+          true,
+        subtree:
+          true
+      }
+    );
+
+
+    window.setTimeout(
+      scanChristmasLogos,
+      250
+    );
+
+
+    window.setTimeout(
+      scanChristmasLogos,
+      1000
+    );
+
+  }
+
+
+  if (
+    document.readyState ===
+    "loading"
+  ) {
+
+    document.addEventListener(
+      "DOMContentLoaded",
+      startChristmasLogoObserver,
+      {
+        once:
+          true
+      }
+    );
+
+  } else {
+
+    startChristmasLogoObserver();
+
+  }
+
+})();
+
+
 
 // Inventário de sacos: ajustes independentes, contagem persistida e histórico auditável.
 let aceSackInvView = null;
