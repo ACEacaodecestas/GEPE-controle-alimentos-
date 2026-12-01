@@ -480,21 +480,15 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
     }
 
 
-    const isDesktopHeaderLogo =
-      Boolean(
-        img.closest(
-          ".ace-header-v6 .ace-logo-v6"
-        )
-      );
-
-
+    /*
+      ACE V174:
+      usa EXATAMENTE a mesma proporção visual da tela de abertura.
+      Assim a faixa branca do gorro encosta no topo da logo,
+      sem descer sobre a cesta.
+    */
     const width =
       imgRect.width *
-      (
-        isDesktopHeaderLogo
-          ? 0.76
-          : 0.82
-      );
+      0.82;
 
     const height =
       width *
@@ -508,20 +502,10 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
       ) +
       (
         imgRect.width *
-        (
-          isDesktopHeaderLogo
-            ? 0.08
-            : 0.04
-        )
+        0.04
       );
 
 
-    /*
-      Na tela principal desktop, o gorro precisa ficar mais baixo,
-      encostando visualmente no topo da cesta.
-
-      Splash/login/mobile mantêm a posição anterior, que já ficou boa.
-    */
     const top =
       (
         imgRect.top -
@@ -529,11 +513,7 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
       ) -
       (
         imgRect.height *
-        (
-          isDesktopHeaderLogo
-            ? 0.10
-            : 0.37
-        )
+        0.37
       );
 
 
