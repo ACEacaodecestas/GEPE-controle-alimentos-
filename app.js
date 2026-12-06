@@ -65641,7 +65641,7 @@ function renderAceInventory() {
         </div>
         <div class="ace-inventory-actions">
           ${owner ? `<button id="aceInventoryFinish" class="ace-inventory-btn ace-inventory-finish" type="button" ${!total || counted !== total || aceInventorySnapshotSyncError ? "disabled" : ""}>✍️ Assinar e finalizar inventário</button>` : ""}
-          ${owner || isAceOperationalAdmin() ? `<button id="aceInventoryFound" class="ace-inventory-btn ace-inventory-start" type="button" ${!online ? "disabled" : ""}>➕ Adicionar alimento encontrado</button>` : ""}
+          ${owner || isAceOperationalAdmin() ? `<button id="aceInventoryFound" class="ace-inventory-btn ace-inventory-start" type="button" ${!online ? "disabled" : ""}>➕ Adicionar novo alimento</button>` : ""}
           <button id="aceInventoryCancel" class="ace-inventory-btn ace-inventory-cancel" type="button" ${!online ? "disabled" : ""}>🗑️ Cancelar inventário</button>
         </div>
       </div>`;
@@ -74976,7 +74976,8 @@ function renderAceDashboardQuickCharts() {
 // Alimentos encontrados durante a conferência: saldo aplicado apenas na finalização.
 function aceInventoryFoundDetails(item) {
   if (!item?.incluido_durante_contagem) return "";
-  return `<small style="display:block;margin-top:5px;color:#526d80;font-size:11px;white-space:normal">Encontrado na conferência · ${esc(item.incluido_por_nome || "Usuário")}<br>${esc(item.observacao_encontrado || "")}</small>`;
+  const note = String(item.observacao_encontrado || "").trim();
+  return `<small style="display:block;margin-top:5px;color:#526d80;font-size:10px;font-weight:400;white-space:normal;overflow-wrap:anywhere;line-height:1.4">Encontrado na conferência · ${esc(item.incluido_por_nome || "Usuário")}${note ? `<br><strong>Observação:</strong> <span style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(note)}</span>` : ""}</small>`;
 }
 
 function showAceInventoryFoundDialog() {
@@ -74987,7 +74988,6 @@ function showAceInventoryFoundDialog() {
   if (!isCurrentUserInventoryOwner() && !admin) return;
   if (document.getElementById("aceInventoryFoundModal")) return;
   const inventoryId = Number(aceInventoryActive.id);
-  const foods = (db.foods || []).slice().sort((a,b) => a.name.localeCompare(b.name,"pt-BR"));
   const overlay = document.createElement("div");
   overlay.id = "aceInventoryFoundModal";
   overlay.innerHTML = `<style>
@@ -74997,58 +74997,46 @@ function showAceInventoryFoundDialog() {
     #aceInventoryFoundModal label{display:block;margin-top:14px;font-weight:700;font-size:14px}#aceInventoryFoundModal input,#aceInventoryFoundModal select,#aceInventoryFoundModal textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1px solid #cbdce8;border-radius:10px;background:#fff;color:#173a55;font:inherit}
     #aceInventoryFoundModal .ace-found-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:20px}#aceInventoryFoundModal button{padding:11px 15px;border-radius:10px;border:1px solid #cbdce8;font:inherit;font-weight:700;cursor:pointer}#aceInventoryFoundModal button[type=submit]{background:#0b659b;color:#fff}#aceInventoryFoundModal [role=alert]{color:#b42318;font-size:14px;margin-top:12px}
   </style><div class="ace-found-box" role="dialog" aria-modal="true" aria-labelledby="aceFoundTitle">
-    <h3 id="aceFoundTitle">Adicionar alimento encontrado</h3>
-    <p>Procure primeiro um alimento cadastrado, inclusive com saldo zero. Informe a quantidade total encontrada. O estoque será ajustado somente após a finalização e as assinaturas.</p>
+    <h3 id="aceFoundTitle">Adicionar novo alimento</h3>
+    <p>Informe o alimento encontrado que ainda não consta na contagem. O cadastro é feito ao adicionar e o saldo será ajustado somente após a finalização e as assinaturas.${admin ? "" : " Apenas administradores podem criar um cadastro novo."}</p>
     <form id="aceFoundForm">
-      <label>Procurar alimento<input id="aceFoundSearch" type="search" placeholder="Nome do alimento" autocomplete="off"></label>
-      <label>Alimento cadastrado<select id="aceFoundFood" required><option value="">Selecione o alimento</option>${foods.map(f=>`<option value="${Number(f.id)}">${esc(f.name)} · saldo ${fmt(getAceGlobalStockQty(f.id))}</option>`).join("")}${admin?'<option value="new">+ Cadastrar alimento novo</option>':""}</select></label>
-      ${admin?'<label id="aceFoundNameLabel" hidden>Nome do novo alimento<input id="aceFoundName" maxlength="160" placeholder="Ex.: Arroz 1 kg"></label>':""}
-      <label>Quantidade física total<input id="aceFoundQty" type="number" min="1" step="1" required inputmode="numeric"></label>
-      <label>Observação<textarea id="aceFoundNote" required maxlength="1000" rows="3">Encontrado na conferência, sem registro no sistema.</textarea></label>
+      <label>Nome do alimento<input id="aceFoundName" type="text" required minlength="2" maxlength="160" placeholder="Ex.: Óleo 500 ml" autocomplete="off"></label>
+      <label>Quantidade física encontrada<input id="aceFoundQty" type="number" min="1" step="1" required inputmode="numeric" placeholder="Ex.: 12"></label>
+      <label>Observação (opcional)<textarea id="aceFoundNote" maxlength="1000" rows="3" placeholder="Descreva como o alimento foi encontrado"></textarea></label>
+      <p style="font-size:12px;margin:8px 0 0">A observação será registrada no histórico do inventário e no relatório PDF.</p>
       <div id="aceFoundError" role="alert"></div>
-      <div class="ace-found-actions"><button type="button" id="aceFoundClose">Cancelar</button><button type="submit" id="aceFoundSave">Salvar na contagem</button></div>
+      <div class="ace-found-actions"><button type="button" id="aceFoundClose">Cancelar</button><button type="submit" id="aceFoundSave">Adicionar à contagem</button></div>
     </form></div>`;
   document.body.appendChild(overlay);
-  const form=overlay.querySelector("form"), select=overlay.querySelector("#aceFoundFood");
+  const form=overlay.querySelector("form");
   const errorBox=overlay.querySelector("#aceFoundError"), save=overlay.querySelector("#aceFoundSave");
   const closeButton=overlay.querySelector("#aceFoundClose");
   let busy=false;
   closeButton.onclick=()=>{if(!busy)overlay.remove();};
-  overlay.querySelector("#aceFoundSearch").oninput=e=>{
-    const q=normalizeAceText(e.target.value);
-    Array.from(select.options).forEach(option=>{option.hidden=Boolean(option.value && option.value!=="new" && !normalizeAceText(option.textContent).includes(q));});
-  };
-  select.onchange=()=>{
-    const label=overlay.querySelector("#aceFoundNameLabel"), input=overlay.querySelector("#aceFoundName");
-    if(label)label.hidden=select.value!=="new";
-    if(input)input.required=select.value==="new";
-    errorBox.textContent="";
-  };
+  const nameInput = overlay.querySelector("#aceFoundName");
+  const nameKey = value => normalizeAceText(value).replace(/\s+/g, " ");
+  nameInput.oninput = () => { errorBox.textContent = ""; };
   form.onsubmit=async e=>{
     e.preventDefault();if(busy)return;
     const qty=Number(overlay.querySelector("#aceFoundQty").value);
-    const note=overlay.querySelector("#aceFoundNote").value.trim();
-    const newName=overlay.querySelector("#aceFoundName")?.value.trim() || "";
-    let foodId=select.value==="new"?null:Number(select.value);
-    if(!Number.isSafeInteger(qty)||qty<1||!note){errorBox.textContent="Informe uma quantidade inteira positiva e a observação.";return;}
-    if(select.value==="new"){
-      if(!admin||newName.length<2){errorBox.textContent="Informe o nome do alimento.";return;}
-      const match=foods.find(f=>normalizeAceText(f.name)===normalizeAceText(newName));
-      if(match){foodId=Number(match.id);select.value=String(match.id);select.onchange();}
-    }
-    if(foodId!==null && (!Number.isSafeInteger(foodId)||foodId<=0)){errorBox.textContent="Selecione o alimento.";return;}
-    const previous=aceInventoryItems.find(item=>Number(item.alimento_id)===foodId);
+    const note=overlay.querySelector("#aceFoundNote").value.trim() || "Encontrado durante o inventário.";
+    const newName=nameInput.value.trim().replace(/\s+/g, " ");
+    if(newName.length<2 || newName.length>160){errorBox.textContent="Informe o nome do alimento (2 a 160 caracteres).";return;}
+    if(!Number.isSafeInteger(qty)||qty<1){errorBox.textContent="Informe uma quantidade inteira positiva.";return;}
+    const key=nameKey(newName);
+    const match=(db?.foods || []).find(f=>nameKey(f.name)===key);
+    const previous=(aceInventoryItems || []).find(item=>nameKey(item.alimento_nome)===key || (match && Number(item.alimento_id)===Number(match.id)));
+    if(previous){errorBox.textContent="Este alimento já consta na contagem. Ajuste a quantidade diretamente na listagem do inventário.";return;}
+    const foodId=match ? Number(match.id) : null;
+    if(foodId===null && !admin){errorBox.textContent="Somente um administrador pode cadastrar um alimento novo.";return;}
+    if(foodId!==null && (!Number.isSafeInteger(foodId)||foodId<=0)){errorBox.textContent="Cadastro do alimento inválido.";return;}
     busy=true;save.disabled=true;closeButton.disabled=true;save.textContent="Salvando…";
     try{
       if(!isAceInventoryInProgress()||Number(aceInventoryActive.id)!==inventoryId)throw new Error("O inventário foi encerrado. Atualize a página.");
-      if(previous?.quantidade_contada!=null){
-        const confirmed=await showAceConfirm(`Este alimento já tem ${fmt(previous.quantidade_contada)} unidade(s) contada(s). Substituir pela quantidade física total de ${fmt(qty)}?`,"Atualizar contagem");
-        if(!confirmed)return;
-      }
       const {error}=await supabaseClient.rpc("ace_incluir_alimento_inventario",{
         p_inventario_id:inventoryId,p_alimento_id:foodId,p_nome_novo:foodId===null?newName:null,
         p_novo_id:foodId===null?newNumericId():null,p_quantidade:qty,p_observacao:note,
-        p_contagem_anterior:previous?.quantidade_contada ?? null
+        p_contagem_anterior:null
       });
       if(error){
         if(error.code==="PGRST202")throw new Error("Execute primeiro o SQL de atualização do inventário enviado com este script.");
@@ -75059,11 +75047,11 @@ function showAceInventoryFoundDialog() {
       await saveOfflineSnapshot(db);
       await refreshAceInventoryState(false);
       renderAll();
-      showAceSuccess("Alimento salvo na contagem. O saldo será ajustado ao finalizar o inventário.");
+      showAceSuccess("Alimento adicionado à contagem. O saldo será ajustado ao finalizar o inventário.");
     }catch(error){errorBox.textContent=error?.message||"Não foi possível incluir o alimento.";}
-    finally{busy=false;save.disabled=false;closeButton.disabled=false;save.textContent="Salvar na contagem";}
+    finally{busy=false;save.disabled=false;closeButton.disabled=false;save.textContent="Adicionar à contagem";}
   };
-  overlay.querySelector("#aceFoundSearch").focus();
+  nameInput.focus();
 }
 
 // Confirmações de leitura: somente mensagens visíveis no Chat aberto.
