@@ -70946,6 +70946,8 @@ function renderAceStatistics() {
         };
       })
       .filter(item =>
+        // Exceção V177: baixa frequência de recebimento; somente neste ranking.
+        aceStatsCanonicalKey(item.label) !== "macarrao outros" &&
         item.received > 0 &&
         item.lost > 0 &&
         item.value > 0
@@ -71138,7 +71140,7 @@ function renderAceStatistics() {
           gorgulhoLossPercentFoods,
           {
             limit: 3,
-            subtitle: "Percentual calculado por alimento: quantidade perdida por gorgulho ÷ quantidade recebida × 100.",
+            subtitle: "Percentual calculado por alimento: quantidade perdida por gorgulho ÷ quantidade recebida × 100. Não inclui Macarrão Outros.",
             tone: "terracotta"
           }
         )}
