@@ -43677,11 +43677,50 @@ function ensureMountedBasketStockStyles() {
 
     }
 
-    .ace-mounted-stock-table{
-      overflow:auto;
+    /* Área vertical da tabela com barra horizontal sempre acessível. */
+    .ace-mounted-stock-vertical{
       max-height:620px;
+      overflow-y:auto;
+      overflow-x:hidden;
       border:1px solid #e3e9ef;
       border-radius:11px;
+      position:relative;
+      scrollbar-gutter:stable;
+    }
+
+    .ace-mounted-stock-table{
+      width:100%;
+      overflow-x:auto;
+      overflow-y:hidden;
+      border:0;
+      border-radius:0;
+      -webkit-overflow-scrolling:touch;
+      scrollbar-width:none;
+    }
+
+    .ace-mounted-stock-table::-webkit-scrollbar{
+      display:none;
+    }
+
+    .ace-mounted-stock-xbar{
+      position:sticky;
+      bottom:0;
+      z-index:5;
+      width:100%;
+      height:17px;
+      overflow-x:auto;
+      overflow-y:hidden;
+      background:#edf5fa;
+      border-top:1px solid #d6e5ef;
+      box-sizing:border-box;
+      scrollbar-width:thin;
+      scrollbar-color:#83b8d8 #edf5fa;
+      -webkit-overflow-scrolling:touch;
+    }
+
+    .ace-mounted-stock-xbar-spacer{
+      height:1px;
+      min-width:100%;
     }
 
     .ace-mounted-stock-table table{
@@ -44548,7 +44587,9 @@ function renderMountedBasketStockTable() {
 
   return `
 
-    <div class="ace-mounted-stock-table">
+    <div class="ace-mounted-stock-vertical">
+
+      <div class="ace-mounted-stock-table">
 
       <table>
 
@@ -44684,6 +44725,12 @@ function renderMountedBasketStockTable() {
         </tbody>
 
       </table>
+
+      </div>
+
+      <div class="ace-mounted-stock-xbar" aria-label="Rolagem horizontal da tabela de cestas" role="scrollbar" tabindex="0">
+        <div class="ace-mounted-stock-xbar-spacer"></div>
+      </div>
 
     </div>
 
@@ -47243,6 +47290,46 @@ function renderBasketModule() {
 
 
   `;
+
+  // Sincroniza a barra horizontal fixa com a tabela do estoque de cestas.
+  // A barra permanece visível na base da área enquanto a lista rola na vertical.
+  const mountedStockVertical = module.querySelector('.ace-mounted-stock-vertical');
+  const mountedStockTable = module.querySelector('.ace-mounted-stock-table');
+  const mountedStockXbar = module.querySelector('.ace-mounted-stock-xbar');
+  const mountedStockXbarSpacer = module.querySelector('.ace-mounted-stock-xbar-spacer');
+
+  if (mountedStockVertical && mountedStockTable && mountedStockXbar && mountedStockXbarSpacer) {
+    const syncMountedStockBarWidth = () => {
+      const table = mountedStockTable.querySelector('table');
+      if (!table) return;
+      mountedStockXbarSpacer.style.width = `${Math.max(table.scrollWidth, mountedStockTable.clientWidth)}px`;
+      mountedStockXbar.scrollLeft = mountedStockTable.scrollLeft;
+    };
+
+    let mountedStockSyncing = false;
+    mountedStockTable.addEventListener('scroll', () => {
+      if (mountedStockSyncing) return;
+      mountedStockSyncing = true;
+      mountedStockXbar.scrollLeft = mountedStockTable.scrollLeft;
+      mountedStockSyncing = false;
+    }, {passive:true});
+
+    mountedStockXbar.addEventListener('scroll', () => {
+      if (mountedStockSyncing) return;
+      mountedStockSyncing = true;
+      mountedStockTable.scrollLeft = mountedStockXbar.scrollLeft;
+      mountedStockSyncing = false;
+    }, {passive:true});
+
+    requestAnimationFrame(syncMountedStockBarWidth);
+    window.setTimeout(syncMountedStockBarWidth, 120);
+    if ('ResizeObserver' in window) {
+      const mountedStockResizeObserver = new ResizeObserver(syncMountedStockBarWidth);
+      mountedStockResizeObserver.observe(mountedStockVertical);
+      mountedStockResizeObserver.observe(mountedStockTable);
+    }
+  }
+
 
   const mountDateField = module.querySelector('#basketMountDate');
   for (const eventName of ['input','change']) {
