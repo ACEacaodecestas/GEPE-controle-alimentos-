@@ -43723,18 +43723,32 @@ function ensureMountedBasketStockStyles() {
       min-width:100%;
     }
 
+    /* ACE V179: tabela compacta, com as quatro ações sempre juntas. */
     .ace-mounted-stock-table table{
       width:100%;
       border-collapse:collapse;
-      min-width:980px;
+      table-layout:fixed;
+      min-width:840px;
+    }
+
+    .ace-mounted-stock-table col:nth-child(1){width:10%;}
+    .ace-mounted-stock-table col:nth-child(2){width:12%;}
+    .ace-mounted-stock-table col:nth-child(3){width:13%;}
+    .ace-mounted-stock-table col:nth-child(n+4):nth-child(-n+7){width:8%;}
+    .ace-mounted-stock-table col:last-child{width:190px;}
+
+    .ace-mounted-stock-xbar[hidden]{
+      display:none !important;
     }
 
     .ace-mounted-stock-table th,
     .ace-mounted-stock-table td{
-      padding:12px 10px;
+      padding:12px 8px;
       border-bottom:1px solid #e6ebf0;
       text-align:left;
       vertical-align:middle;
+      white-space:normal;
+      overflow-wrap:anywhere;
     }
 
     .ace-mounted-stock-table th{
@@ -43748,24 +43762,52 @@ function ensureMountedBasketStockStyles() {
 
     .ace-mounted-stock-actions{
       display:flex;
-      gap:7px;
+      gap:5px;
       flex-wrap:nowrap;
       align-items:center;
       white-space:nowrap;
+      min-width:0;
     }
 
     .ace-mounted-stock-table th:last-child,
     .ace-mounted-stock-table td:last-child{
-      min-width:430px;
+      min-width:0;
+      padding-left:8px;
+      padding-right:8px;
     }
 
-    .ace-mounted-stock-btn{
+    .ace-mounted-stock-table .ace-mounted-stock-btn{
+      display:inline-flex !important;
+      align-items:center;
+      justify-content:center;
+      flex:0 0 38px;
+      width:38px !important;
+      min-width:38px !important;
+      max-width:38px !important;
+      height:38px !important;
+      min-height:38px !important;
+      padding:0 !important;
+      margin:0;
+      box-sizing:border-box;
       border-radius:8px;
-      padding:7px 10px;
-      font-size:13px;
-      font-weight:900;
       cursor:pointer;
       white-space:nowrap;
+    }
+
+    .ace-mounted-stock-btn svg{
+      width:19px;
+      height:19px;
+      flex:none;
+      pointer-events:none;
+    }
+
+    .ace-mounted-stock-btn:hover:not(:disabled){
+      filter:brightness(.96);
+    }
+
+    .ace-mounted-stock-btn:focus-visible{
+      outline:2px solid currentColor;
+      outline-offset:1px;
     }
 
     .ace-mounted-stock-view{
@@ -44007,16 +44049,6 @@ function ensureMountedBasketStockStyles() {
     }
 
     @media(max-width:700px){
-
-      .ace-mounted-stock-actions{
-        flex-wrap:wrap;
-        white-space:normal;
-      }
-
-      .ace-mounted-stock-table th:last-child,
-      .ace-mounted-stock-table td:last-child{
-        min-width:260px;
-      }
 
       .ace-stock-modal-grid{
         grid-template-columns:1fr;
@@ -44593,6 +44625,10 @@ function renderMountedBasketStockTable() {
 
       <table>
 
+        <colgroup>
+          <col><col><col><col><col><col><col><col><col>
+        </colgroup>
+
         <thead>
 
           <tr>
@@ -44671,8 +44707,10 @@ function renderMountedBasketStockTable() {
                         type="button"
                         class="ace-mounted-stock-btn ace-mounted-stock-view"
                         data-view-mounted-basket="${row.id}"
+                        title="Ver composição"
+                        aria-label="Ver composição"
                       >
-                        👁️ Ver composição
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
                       </button>
 
                       ${
@@ -44688,24 +44726,30 @@ function renderMountedBasketStockTable() {
                               type="button"
                               class="ace-mounted-stock-btn ace-mounted-stock-edit"
                               data-edit-mounted-basket="${row.id}"
+                              title="Editar"
+                              aria-label="Editar"
                             >
-                              ✏️ Editar
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 5 5 5M4 20l4.5-1 12-12a2.1 2.1 0 0 0-3-3l-12 12L4 20Z"/></svg>
                             </button>
 
                             <button
                               type="button"
                               class="ace-mounted-stock-btn ace-mounted-stock-withdraw"
                               data-withdraw-mounted-basket="${row.id}"
+                              title="Dar saída"
+                              aria-label="Dar saída"
                             >
-                              🚚 Dar saída
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h12v12H3zM15 9h4l3 4v4h-7M15 13h7"/><circle cx="7.5" cy="18" r="2"/><circle cx="18.5" cy="18" r="2"/></svg>
                             </button>
 
                             <button
                               type="button"
                               class="ace-mounted-stock-btn ace-mounted-stock-reverse"
                               data-reverse-mounted-basket="${row.id}"
+                              title="Estornar"
+                              aria-label="Estornar"
                             >
-                              ↩️ Estornar
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
                             </button>
 
                           `
@@ -44728,7 +44772,7 @@ function renderMountedBasketStockTable() {
 
       </div>
 
-      <div class="ace-mounted-stock-xbar" aria-label="Rolagem horizontal da tabela de cestas" role="scrollbar" tabindex="0">
+      <div class="ace-mounted-stock-xbar" aria-label="Rolagem horizontal da tabela de cestas" role="region" tabindex="0" hidden>
         <div class="ace-mounted-stock-xbar-spacer"></div>
       </div>
 
@@ -47298,11 +47342,16 @@ function renderBasketModule() {
   const mountedStockXbar = module.querySelector('.ace-mounted-stock-xbar');
   const mountedStockXbarSpacer = module.querySelector('.ace-mounted-stock-xbar-spacer');
 
+  // A barra da V178 permanece disponível apenas se a tabela não couber.
+  module.aceMountedStockResizeObserver?.disconnect();
+  module.aceMountedStockResizeObserver = null;
   if (mountedStockVertical && mountedStockTable && mountedStockXbar && mountedStockXbarSpacer) {
     const syncMountedStockBarWidth = () => {
-      const table = mountedStockTable.querySelector('table');
-      if (!table) return;
-      mountedStockXbarSpacer.style.width = `${Math.max(table.scrollWidth, mountedStockTable.clientWidth)}px`;
+      const visibleWidth = mountedStockTable.clientWidth;
+      const contentWidth = mountedStockTable.scrollWidth;
+      const needsHorizontalScroll = visibleWidth > 0 && contentWidth > visibleWidth + 1;
+      mountedStockXbar.hidden = !needsHorizontalScroll;
+      mountedStockXbarSpacer.style.width = `${Math.max(contentWidth, visibleWidth)}px`;
       mountedStockXbar.scrollLeft = mountedStockTable.scrollLeft;
     };
 
@@ -47327,6 +47376,9 @@ function renderBasketModule() {
       const mountedStockResizeObserver = new ResizeObserver(syncMountedStockBarWidth);
       mountedStockResizeObserver.observe(mountedStockVertical);
       mountedStockResizeObserver.observe(mountedStockTable);
+      const table = mountedStockTable.querySelector('table');
+      if (table) mountedStockResizeObserver.observe(table);
+      module.aceMountedStockResizeObserver = mountedStockResizeObserver;
     }
   }
 
