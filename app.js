@@ -249,6 +249,27 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
       overflow:visible !important;
     }
 
+
+    /* V181: espaço para o mesmo gorro aprovado, exclusivamente no celular.
+       A segunda linha (online, perfil e opções) continua separada da logo. */
+    @media screen and (max-width:850px){
+      html body .ace-header-v6:has(#aceMobileHeader.${HOST_CLASS}){
+        min-height:148px !important;
+        height:148px !important;
+        overflow:visible !important;
+      }
+      html body #aceMobileHeader.${HOST_CLASS}{
+        padding-top:30px !important;
+        min-height:148px !important;
+        height:148px !important;
+        overflow:visible !important;
+      }
+      html[data-ace-font-level] body .ace-header-v6:has(#aceMobileHeader.${HOST_CLASS}),
+      html[data-ace-font-level] body #aceMobileHeader.${HOST_CLASS}{
+        height:auto !important;
+      }
+    }
+
     @media print{
       .${HAT_CLASS}{
         display:none !important;
@@ -265,6 +286,8 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
     style
   );
 
+
+  let hatInstance = 0;
 
   function createHatElement() {
 
@@ -436,6 +459,10 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
     `;
 
 
+    // Evita referências SVG cruzadas com a logo oculta no desktop/celular.
+    const suffix = `-${++hatInstance}`;
+    hat.innerHTML = hat.innerHTML.replace(/aceHat(?:Red|White|SoftShadow)V170/g, id => id + suffix);
+
     return hat;
 
   }
@@ -590,6 +617,8 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
         );
 
 
+    update();
+
     if (
       img.complete
     ) {
@@ -717,25 +746,9 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
   }
 
 
-  if (
-    document.readyState ===
-    "loading"
-  ) {
+  // Observa imediatamente: a splash pode ser montada antes de DOMContentLoaded.
+  startChristmasLogoObserver();
 
-    document.addEventListener(
-      "DOMContentLoaded",
-      startChristmasLogoObserver,
-      {
-        once:
-          true
-      }
-    );
-
-  } else {
-
-    startChristmasLogoObserver();
-
-  }
 
 })();
 

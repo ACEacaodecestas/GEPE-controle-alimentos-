@@ -47,6 +47,38 @@
       filter: drop-shadow(0 10px 24px rgba(0,20,42,.28));
     }
 
+
+    /* ACE V181 — gorro visível na pré-abertura mobile, antes do app.js. */
+    #acePrePaintScreen .ace-prepaint-logo-host-v181 { display: contents; }
+    #acePrePaintScreen .ace-prepaint-hat-v181 {
+      position: absolute;
+      display: none;
+      pointer-events: none;
+      z-index: 1;
+      left: 4%;
+      top: -37%;
+      width: 82%;
+      height: 57.4%;
+      filter: drop-shadow(0 3px 4px rgba(0,0,0,.22));
+    }
+    #acePrePaintScreen .ace-prepaint-hat-v181 svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    @media screen and (max-width:850px) {
+      #acePrePaintScreen .ace-prepaint-logo-host-v181 {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        flex: 0 0 96px;
+        display: flex;
+        overflow: visible;
+      }
+      #acePrePaintScreen .ace-prepaint-hat-v181 { display: block; }
+    }
+
     #acePrePaintScreen .ace-prepaint-title {
       margin-top: 2px;
       font-size: 21px;
@@ -172,7 +204,10 @@
   <!-- ACE V155 — tela mostrada antes de qualquer conteúdo principal -->
   <div id="acePrePaintScreen" aria-label="Iniciando o sistema">
     <div class="ace-prepaint-content">
-      <img class="ace-prepaint-logo" src="ace-cesta.png" alt="ACE">
+      <div class="ace-prepaint-logo-host-v181">
+        <img class="ace-prepaint-logo" src="ace-cesta.png" alt="ACE">
+        <span class="ace-prepaint-hat-v181" aria-hidden="true"><svg viewBox="0 0 150 105" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" > <defs> <linearGradient id="acePrepaintHatRedV181" x1="0" y1="0" x2="1" y2="1" > <stop offset="0%" stop-color="#ff3b36" /> <stop offset="52%" stop-color="#d91f26" /> <stop offset="100%" stop-color="#a80f18" /> </linearGradient> <linearGradient id="acePrepaintHatWhiteV181" x1="0" y1="0" x2="0" y2="1" > <stop offset="0%" stop-color="#ffffff" /> <stop offset="100%" stop-color="#e9edf1" /> </linearGradient> <filter id="acePrepaintHatSoftShadowV181" x="-25%" y="-25%" width="150%" height="160%" > <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity=".24" /> </filter> </defs> <g filter="url(#acePrepaintHatSoftShadowV181)" transform="rotate(-5 72 55)" > <path d=" M31 65 C39 41 50 22 69 12 C82 5 96 7 105 17 C116 29 120 43 126 58 C111 48 98 45 85 47 C70 50 58 59 48 69 Z " fill="url(#acePrepaintHatRedV181)" /> <path d=" M87 18 C105 26 117 40 126 58 C113 52 102 49 91 49 C99 39 99 28 87 18 Z " fill="#c51620" opacity=".82" /> <path d=" M24 63 C43 57 64 55 84 56 C99 56 111 59 123 63 C125 69 124 75 119 80 C99 75 80 73 60 74 C47 74 35 76 25 80 C20 74 20 68 24 63 Z " fill="url(#acePrepaintHatWhiteV181)" /> <path d=" M28 67 C44 62 61 61 79 61 C96 61 108 63 119 67 " fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".92" /> <circle cx="128" cy="64" r="13" fill="url(#acePrepaintHatWhiteV181)" /> <circle cx="124" cy="60" r="5" fill="#ffffff" opacity=".82" /> </g> </svg></span>
+      </div>
       <div class="ace-prepaint-title">ACE - Ação de Cestas</div>
       <div class="ace-prepaint-subtitle">Controle de Alimentos</div>
       <div class="ace-prepaint-status">Iniciando o sistema...</div>
@@ -386,7 +421,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Aplicação -->
-  <script src="app.js?v=gepe-v110"></script>
+  <script src="app.js?v=gepe-v181"></script>
   <!-- Ponte opcional da Bia: mantém todas as funções originais do ACE -->
   <script src="ace-bia-bridge.js?v=42"></script>
 </body>
