@@ -16363,6 +16363,7 @@ function renderDashboard() {
           unit.setAttribute('aria-live','polite');
         }
         card.querySelector('.ace-kpi-sack-reasons')?.remove();
+        renderAceDashboardSackStockAlert(card);
         card.title = `Saída de sacos em ${fmtDate(date)}. Finalidade: ${sackPurposeText}`;
       }
 
@@ -58704,6 +58705,97 @@ function renderAceSackHistory(type) {
 }
 
 
+// ACE V180 — mesma regra de saldo e estoque mínimo para as duas telas.
+function getAceSackStockStatusRows() {
+  const stock =
+    calcAceSackStock();
+
+
+  const activeTypes =
+    (db?.sackTypes || [])
+      .filter(
+        type =>
+          type.active !== false
+      );
+
+
+  return activeTypes.map(
+      type => {
+
+        const qty =
+          Number(
+            stock[type.id] ||
+            0
+          );
+
+        const minimum =
+          Number(
+            type.minimumStock ??
+            50
+          );
+
+        return {
+          type,
+          qty,
+          minimum,
+          low:
+            qty < minimum,
+          critical:
+            qty <= 0
+        };
+
+      }
+    );
+}
+
+
+function renderAceDashboardSackStockAlert(card) {
+  const existing = card.querySelector('.ace-kpi-sack-stock-alert');
+  const lowRows = window.aceSackModuleReady
+    ? getAceSackStockStatusRows().filter(row => row.low)
+    : [];
+
+  if (!lowRows.length) {
+    existing?.remove();
+    return;
+  }
+
+  const alert = existing || document.createElement('button');
+  const content = lowRows.map(row => {
+    const name = getAceSackTypeName(row.type.id);
+    return `<span class="ace-sack-alert-row">
+      <span class="ace-sack-alert-name">${esc(name)}</span>
+      <span class="ace-sack-alert-balance"><b>${fmt(row.qty)}</b> disponíveis · mín. ${fmt(row.minimum)}${row.critical ? ' · Esgotado' : ''}</span>
+    </span>`;
+  }).join('');
+
+  const alertLabel = 'Estoque baixo de sacos. ' + lowRows.map(row =>
+    `${getAceSackTypeName(row.type.id)}: ${fmt(row.qty)} disponíveis, mínimo ${fmt(row.minimum)}${row.critical ? ', esgotado' : ''}`
+  ).join('; ') + '. Abrir estoque de sacos.';
+
+  // Não recria o conteúdo em atualizações automáticas sem alteração do saldo.
+  if (alert.dataset.aceSackAlertLabel !== alertLabel) {
+    alert.dataset.aceSackAlertLabel = alertLabel;
+    alert.setAttribute('aria-label', alertLabel);
+    alert.innerHTML = `
+      <span class="ace-sack-alert-heading">
+        <svg class="ace-sack-alert-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.25 3.5a2 2 0 0 1 3.5 0l9 16A2 2 0 0 1 21 22H3a2 2 0 0 1-1.75-2.5z"/><path d="M12 8v5.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.15" fill="#fff"/></svg>
+        <span>Estoque baixo</span>
+        <svg class="ace-sack-alert-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+      </span>
+      ${content}`;
+  }
+
+  if (!existing) {
+    alert.type = 'button';
+    alert.className = 'ace-kpi-sack-stock-alert';
+    alert.title = 'Abrir estoque de sacos';
+    alert.addEventListener('click', () => activateAceOriginalTab('sacosEstoque'));
+    card.appendChild(alert);
+  }
+}
+
+
 function renderAceSackStock() {
 
   const target =
@@ -58742,46 +58834,7 @@ function renderAceSackStock() {
   }
 
 
-  const stock =
-    calcAceSackStock();
-
-
-  const activeTypes =
-    (db?.sackTypes || [])
-      .filter(
-        type =>
-          type.active !== false
-      );
-
-
-  const statusRows =
-    activeTypes.map(
-      type => {
-
-        const qty =
-          Number(
-            stock[type.id] ||
-            0
-          );
-
-        const minimum =
-          Number(
-            type.minimumStock ??
-            50
-          );
-
-        return {
-          type,
-          qty,
-          minimum,
-          low:
-            qty < minimum,
-          critical:
-            qty <= 0
-        };
-
-      }
-    );
+  const statusRows = getAceSackStockStatusRows();
 
 
   const lowRows =
@@ -74178,6 +74231,54 @@ function installAceDashboardRewardStyle() {
       overflow-wrap:anywhere;
     }
     #dashboard .cards .ace-kpi-mounted-note[hidden]{display:none !important;}
+
+    /* ACE V180: alerta discreto dentro do cartão Saída de sacos. */
+    #dashboard .cards .card > .ace-kpi-sack-stock-alert{
+      position:relative;z-index:2;display:block !important;
+      box-sizing:border-box;width:100% !important;min-width:0 !important;
+      max-width:100% !important;height:auto !important;min-height:0;
+      margin:8px 0 0 !important;padding:8px 9px !important;
+      border:1px solid #eed8a6 !important;border-radius:9px !important;
+      background:#fff8e9 !important;color:#694817 !important;
+      box-shadow:none !important;text-align:left !important;
+      font:inherit;font-size:.78em;line-height:1.4;
+      white-space:normal !important;overflow-wrap:anywhere;
+      cursor:pointer;animation:none !important;transform:none !important;
+    }
+    #dashboard .cards .card > .ace-kpi-sack-stock-alert:hover{
+      border-color:#d9ac5d !important;background:#fff3dc !important;
+    }
+    #dashboard .cards .card > .ace-kpi-sack-stock-alert:focus-visible{
+      outline:2px solid #b42318;outline-offset:2px;
+    }
+    #dashboard .cards .ace-kpi-sack-stock-alert span{
+      font-size:inherit;line-height:inherit;white-space:normal !important;
+      overflow-wrap:anywhere;color:inherit;max-width:100%;min-width:0;
+    }
+    #dashboard .cards .ace-kpi-sack-stock-alert .ace-sack-alert-heading{
+      display:flex;align-items:center;gap:6px;font-weight:800;
+    }
+    #dashboard .cards .ace-kpi-sack-stock-alert .ace-sack-alert-icon,
+    #dashboard .cards .ace-kpi-sack-stock-alert .ace-sack-alert-arrow{
+      display:block;width:16px;height:16px;flex:0 0 16px;
+    }
+    #dashboard .cards .ace-kpi-sack-stock-alert .ace-sack-alert-icon,
+    #dashboard .cards .ace-kpi-sack-stock-alert .ace-sack-alert-balance b{
+      color:#b42318 !important;
+    }
+    #dashboard .cards .ace-kpi-sack-stock-alert .ace-sack-alert-arrow{
+      margin-left:auto;
+    }
+    #dashboard .cards .ace-kpi-sack-stock-alert .ace-sack-alert-row{
+      display:block;margin-top:5px;
+    }
+    #dashboard .cards .ace-kpi-sack-stock-alert .ace-sack-alert-name,
+    #dashboard .cards .ace-kpi-sack-stock-alert .ace-sack-alert-balance{
+      display:block;
+    }
+    #dashboard .cards .ace-kpi-sack-stock-alert .ace-sack-alert-name{
+      font-weight:700;
+    }
 
     #dashboard .cards > .card{
       width:auto !important;
