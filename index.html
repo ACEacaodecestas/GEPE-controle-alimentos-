@@ -48,35 +48,31 @@
     }
 
 
-    /* ACE V181 — gorro visível na pré-abertura mobile, antes do app.js. */
-    #acePrePaintScreen .ace-prepaint-logo-host-v181 { display: contents; }
-    #acePrePaintScreen .ace-prepaint-hat-v181 {
+    /* ACE V182 — ano novo na pré-abertura, antes do app.js. */
+    #acePrePaintScreen .ace-prepaint-logo-host-v182 {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      flex: 0 0 96px;
+      display: flex;
+      overflow: visible;
+    }
+    #acePrePaintScreen .ace-prepaint-new-year-v182 {
       position: absolute;
-      display: none;
+      display: block;
       pointer-events: none;
       z-index: 1;
-      left: 4%;
-      top: -37%;
-      width: 82%;
-      height: 57.4%;
+      left: 5%;
+      top: -40%;
+      width: 90%;
+      height: 63%;
       filter: drop-shadow(0 3px 4px rgba(0,0,0,.22));
     }
-    #acePrePaintScreen .ace-prepaint-hat-v181 svg {
+    #acePrePaintScreen .ace-prepaint-new-year-v182 svg {
       display: block;
       width: 100%;
       height: 100%;
       overflow: visible;
-    }
-    @media screen and (max-width:850px) {
-      #acePrePaintScreen .ace-prepaint-logo-host-v181 {
-        position: relative;
-        width: 96px;
-        height: 96px;
-        flex: 0 0 96px;
-        display: flex;
-        overflow: visible;
-      }
-      #acePrePaintScreen .ace-prepaint-hat-v181 { display: block; }
     }
 
     #acePrePaintScreen .ace-prepaint-title {
@@ -204,9 +200,35 @@
   <!-- ACE V155 — tela mostrada antes de qualquer conteúdo principal -->
   <div id="acePrePaintScreen" aria-label="Iniciando o sistema">
     <div class="ace-prepaint-content">
-      <div class="ace-prepaint-logo-host-v181">
+      <div class="ace-prepaint-logo-host-v182">
         <img class="ace-prepaint-logo" src="ace-cesta.png" alt="ACE">
-        <span class="ace-prepaint-hat-v181" aria-hidden="true"><svg viewBox="0 0 150 105" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" > <defs> <linearGradient id="acePrepaintHatRedV181" x1="0" y1="0" x2="1" y2="1" > <stop offset="0%" stop-color="#ff3b36" /> <stop offset="52%" stop-color="#d91f26" /> <stop offset="100%" stop-color="#a80f18" /> </linearGradient> <linearGradient id="acePrepaintHatWhiteV181" x1="0" y1="0" x2="0" y2="1" > <stop offset="0%" stop-color="#ffffff" /> <stop offset="100%" stop-color="#e9edf1" /> </linearGradient> <filter id="acePrepaintHatSoftShadowV181" x="-25%" y="-25%" width="150%" height="160%" > <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity=".24" /> </filter> </defs> <g filter="url(#acePrepaintHatSoftShadowV181)" transform="rotate(-5 72 55)" > <path d=" M31 65 C39 41 50 22 69 12 C82 5 96 7 105 17 C116 29 120 43 126 58 C111 48 98 45 85 47 C70 50 58 59 48 69 Z " fill="url(#acePrepaintHatRedV181)" /> <path d=" M87 18 C105 26 117 40 126 58 C113 52 102 49 91 49 C99 39 99 28 87 18 Z " fill="#c51620" opacity=".82" /> <path d=" M24 63 C43 57 64 55 84 56 C99 56 111 59 123 63 C125 69 124 75 119 80 C99 75 80 73 60 74 C47 74 35 76 25 80 C20 74 20 68 24 63 Z " fill="url(#acePrepaintHatWhiteV181)" /> <path d=" M28 67 C44 62 61 61 79 61 C96 61 108 63 119 67 " fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".92" /> <circle cx="128" cy="64" r="13" fill="url(#acePrepaintHatWhiteV181)" /> <circle cx="124" cy="60" r="5" fill="#ffffff" opacity=".82" /> </g> </svg></span>
+        <span class="ace-prepaint-new-year-v182" aria-hidden="true"><svg viewBox="0 0 150 105" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="acePrepaintNewYearGoldV182" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff6c7"/>
+      <stop offset="48%" stop-color="#ffe089"/>
+      <stop offset="100%" stop-color="#e9aa36"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#f8cf70" stroke-width="2.5">
+      <path d="M25 19 25 7 M19 20 11 12 M31 20 39 12 M17 25 8 25 M33 25 41 25"/>
+      <path d="M125 19 125 7 M119 20 111 12 M131 20 139 12 M117 25 109 25 M133 25 142 25"/>
+    </g>
+    <g fill="#fff5c3" stroke="none">
+      <path d="M75 3 78 11 86 14 78 17 75 25 72 17 64 14 72 11Z"/>
+      <circle cx="51" cy="14" r="2.1"/><circle cx="99" cy="14" r="2.1"/>
+      <circle cx="17" cy="34" r="1.8"/><circle cx="133" cy="34" r="1.8"/>
+    </g>
+    <g stroke="url(#acePrepaintNewYearGoldV182)" stroke-width="7">
+      <!-- 2027 em traços arredondados, legível mesmo na logo do celular -->
+      <path d="M18 42 C18 29 40 29 40 42 C40 49 30 54 19 63 H41"/>
+      <rect x="52" y="34" width="21" height="29" rx="10.5"/>
+      <path d="M84 42 C84 29 106 29 106 42 C106 49 96 54 85 63 H107"/>
+      <path d="M117 34 H139 L125 63"/>
+    </g>
+  </g>
+</svg></span>
       </div>
       <div class="ace-prepaint-title">ACE - Ação de Cestas</div>
       <div class="ace-prepaint-subtitle">Controle de Alimentos</div>
@@ -421,7 +443,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Aplicação -->
-  <script src="app.js?v=gepe-v181"></script>
+  <script src="app.js?v=gepe-v182"></script>
   <!-- Ponte opcional da Bia: mantém todas as funções originais do ACE -->
   <script src="ace-bia-bridge.js?v=42"></script>
 </body>

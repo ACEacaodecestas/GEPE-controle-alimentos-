@@ -186,24 +186,24 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
 
 
 // ============================================================
-// ACE V170 — GORRO DE PAPAI NOEL NA LOGO
+// ACE V182 — ANO NOVO 2027 NA LOGO
 //
 // - NÃO altera ace-cesta.png.
-// - O gorro é um SVG transparente embutido no próprio app.js.
-// - Aparece sobre a logo sem cobrir a cesta.
+// - Decoração dourada 2027 em SVG transparente, com pequenos fogos.
+// - Fica imediatamente acima da logo, sem esconder a cesta.
 // - Funciona no desktop, celular, login, splash e menus.
 // ============================================================
 
-(function installAceChristmasHatV170() {
+(function installAceNewYearV182() {
 
   const STYLE_ID =
-    "aceChristmasHatStyleV170";
+    "aceNewYearStyleV182";
 
   const HAT_CLASS =
-    "ace-christmas-hat-v170";
+    "ace-new-year-decoration-v182";
 
   const HOST_CLASS =
-    "ace-christmas-logo-host-v170";
+    "ace-new-year-logo-host-v182";
 
 
   if (
@@ -250,7 +250,14 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
     }
 
 
-    /* V181: espaço para o mesmo gorro aprovado, exclusivamente no celular.
+    @media screen and (min-width:851px){
+      html body.ace-desktop-workspace .ace-header-v6 .ace-logo-v6.${HOST_CLASS}{
+        position:relative !important;
+        overflow:visible !important;
+      }
+    }
+
+    /* V182: mantém a área reservada à decoração, exclusivamente no celular.
        A segunda linha (online, perfil e opções) continua separada da logo. */
     @media screen and (max-width:850px){
       html body .ace-header-v6:has(#aceMobileHeader.${HOST_CLASS}){
@@ -308,160 +315,40 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
 
     hat.innerHTML = `
 
-      <svg
-        viewBox="0 0 150 105"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-
-        <defs>
-
-          <linearGradient
-            id="aceHatRedV170"
-            x1="0"
-            y1="0"
-            x2="1"
-            y2="1"
-          >
-            <stop
-              offset="0%"
-              stop-color="#ff3b36"
-            />
-            <stop
-              offset="52%"
-              stop-color="#d91f26"
-            />
-            <stop
-              offset="100%"
-              stop-color="#a80f18"
-            />
-          </linearGradient>
-
-
-          <linearGradient
-            id="aceHatWhiteV170"
-            x1="0"
-            y1="0"
-            x2="0"
-            y2="1"
-          >
-            <stop
-              offset="0%"
-              stop-color="#ffffff"
-            />
-            <stop
-              offset="100%"
-              stop-color="#e9edf1"
-            />
-          </linearGradient>
-
-
-          <filter
-            id="aceHatSoftShadowV170"
-            x="-25%"
-            y="-25%"
-            width="150%"
-            height="160%"
-          >
-            <feDropShadow
-              dx="0"
-              dy="3"
-              stdDeviation="3"
-              flood-color="#000000"
-              flood-opacity=".24"
-            />
-          </filter>
-
-        </defs>
-
-
-        <g
-          filter="url(#aceHatSoftShadowV170)"
-          transform="rotate(-5 72 55)"
-        >
-
-          <path
-            d="
-              M31 65
-              C39 41 50 22 69 12
-              C82 5 96 7 105 17
-              C116 29 120 43 126 58
-              C111 48 98 45 85 47
-              C70 50 58 59 48 69
-              Z
-            "
-            fill="url(#aceHatRedV170)"
-          />
-
-
-          <path
-            d="
-              M87 18
-              C105 26 117 40 126 58
-              C113 52 102 49 91 49
-              C99 39 99 28 87 18
-              Z
-            "
-            fill="#c51620"
-            opacity=".82"
-          />
-
-
-          <path
-            d="
-              M24 63
-              C43 57 64 55 84 56
-              C99 56 111 59 123 63
-              C125 69 124 75 119 80
-              C99 75 80 73 60 74
-              C47 74 35 76 25 80
-              C20 74 20 68 24 63
-              Z
-            "
-            fill="url(#aceHatWhiteV170)"
-          />
-
-
-          <path
-            d="
-              M28 67
-              C44 62 61 61 79 61
-              C96 61 108 63 119 67
-            "
-            fill="none"
-            stroke="#ffffff"
-            stroke-width="4"
-            stroke-linecap="round"
-            opacity=".92"
-          />
-
-
-          <circle
-            cx="128"
-            cy="64"
-            r="13"
-            fill="url(#aceHatWhiteV170)"
-          />
-
-
-          <circle
-            cx="124"
-            cy="60"
-            r="5"
-            fill="#ffffff"
-            opacity=".82"
-          />
-
-        </g>
-
-      </svg>
+      <svg viewBox="0 0 150 105" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="aceNewYearGoldV182" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff6c7"/>
+      <stop offset="48%" stop-color="#ffe089"/>
+      <stop offset="100%" stop-color="#e9aa36"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#f8cf70" stroke-width="2.5">
+      <path d="M25 19 25 7 M19 20 11 12 M31 20 39 12 M17 25 8 25 M33 25 41 25"/>
+      <path d="M125 19 125 7 M119 20 111 12 M131 20 139 12 M117 25 109 25 M133 25 142 25"/>
+    </g>
+    <g fill="#fff5c3" stroke="none">
+      <path d="M75 3 78 11 86 14 78 17 75 25 72 17 64 14 72 11Z"/>
+      <circle cx="51" cy="14" r="2.1"/><circle cx="99" cy="14" r="2.1"/>
+      <circle cx="17" cy="34" r="1.8"/><circle cx="133" cy="34" r="1.8"/>
+    </g>
+    <g stroke="url(#aceNewYearGoldV182)" stroke-width="7">
+      <!-- 2027 em traços arredondados, legível mesmo na logo do celular -->
+      <path d="M18 42 C18 29 40 29 40 42 C40 49 30 54 19 63 H41"/>
+      <rect x="52" y="34" width="21" height="29" rx="10.5"/>
+      <path d="M84 42 C84 29 106 29 106 42 C106 49 96 54 85 63 H107"/>
+      <path d="M117 34 H139 L125 63"/>
+    </g>
+  </g>
+</svg>
 
     `;
 
 
     // Evita referências SVG cruzadas com a logo oculta no desktop/celular.
     const suffix = `-${++hatInstance}`;
-    hat.innerHTML = hat.innerHTML.replace(/aceHat(?:Red|White|SoftShadow)V170/g, id => id + suffix);
+    hat.innerHTML = hat.innerHTML.replace(/aceNewYearGoldV182/g, id => id + suffix);
 
     return hat;
 
@@ -508,14 +395,12 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
 
 
     /*
-      ACE V174:
-      usa EXATAMENTE a mesma proporção visual da tela de abertura.
-      Assim a faixa branca do gorro encosta no topo da logo,
-      sem descer sobre a cesta.
+      ACE V182: ano 2027 centralizado, ligeiramente acima da cesta.
+      A mesma proporção é utilizada na abertura e nos cabeçalhos.
     */
     const width =
       imgRect.width *
-      0.82;
+      0.90;
 
     const height =
       width *
@@ -529,7 +414,7 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
       ) +
       (
         imgRect.width *
-        0.04
+        0.05
       );
 
 
@@ -540,7 +425,7 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
       ) -
       (
         imgRect.height *
-        0.37
+        0.40
       );
 
 
@@ -574,7 +459,7 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
 
     if (
       img.dataset
-        .aceChristmasHatV170 ===
+        .aceNewYearV182 ===
       "1"
     ) {
       return;
@@ -591,7 +476,7 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
 
 
     img.dataset
-      .aceChristmasHatV170 =
+      .aceNewYearV182 =
       "1";
 
 
@@ -687,7 +572,7 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
   }
 
 
-  function scanChristmasLogos() {
+  function scanNewYearLogos() {
 
     const selectors = [
       '#aceStartupShield img[src*="ace-cesta"]',
@@ -709,15 +594,15 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
   }
 
 
-  function startChristmasLogoObserver() {
+  function startNewYearLogoObserver() {
 
-    scanChristmasLogos();
+    scanNewYearLogos();
 
 
     const observer =
       new MutationObserver(
         () =>
-          scanChristmasLogos()
+          scanNewYearLogos()
       );
 
 
@@ -733,13 +618,13 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
 
 
     window.setTimeout(
-      scanChristmasLogos,
+      scanNewYearLogos,
       250
     );
 
 
     window.setTimeout(
-      scanChristmasLogos,
+      scanNewYearLogos,
       1000
     );
 
@@ -747,7 +632,7 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
 
 
   // Observa imediatamente: a splash pode ser montada antes de DOMContentLoaded.
-  startChristmasLogoObserver();
+  startNewYearLogoObserver();
 
 
 })();
@@ -43742,13 +43627,19 @@ function ensureMountedBasketStockStyles() {
       width:100%;
       border-collapse:collapse;
       table-layout:fixed;
-      min-width:840px;
+      min-width:920px;
+      min-width:calc(920px + 300px * (var(--ace-text-scale,1) - 1));
     }
 
     .ace-mounted-stock-table col:nth-child(1){width:10%;}
     .ace-mounted-stock-table col:nth-child(2){width:12%;}
     .ace-mounted-stock-table col:nth-child(3){width:13%;}
-    .ace-mounted-stock-table col:nth-child(n+4):nth-child(-n+7){width:8%;}
+    .ace-mounted-stock-table col:nth-child(n+4):nth-child(-n+6){width:8%;}
+    /* V182: espaço suficiente para "Disponíveis", inclusive com fonte ampliada. */
+    .ace-mounted-stock-table col:nth-child(7){
+      width:10.5%;
+      width:max(10.5%,calc(120px * var(--ace-text-scale,1)));
+    }
     .ace-mounted-stock-table col:last-child{width:190px;}
 
     .ace-mounted-stock-xbar[hidden]{
@@ -43772,6 +43663,12 @@ function ensureMountedBasketStockStyles() {
       background:#f5f7f9;
       color:#344054;
       font-weight:900;
+    }
+
+    .ace-mounted-stock-table th:nth-child(7){
+      white-space:nowrap !important;
+      overflow-wrap:normal !important;
+      word-break:normal !important;
     }
 
     .ace-mounted-stock-actions{
