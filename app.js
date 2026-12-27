@@ -257,18 +257,22 @@ let aceStockFilters = {status:'positive', query:'', sort:'name', pdfScope:'filte
       }
     }
 
-    /* V182: mantém a área reservada à decoração, exclusivamente no celular.
-       A segunda linha (online, perfil e opções) continua separada da logo. */
+    /* V183: reserva espaço real acima da logo no celular.
+       O seletor com data-ace-font-level precisa prevalecer sobre o padding
+       definido mais abaixo pelo layout de acessibilidade (inclusive nível 0).
+       A decoração, a logo e o título descem juntos; a segunda linha continua
+       com espaço próprio. A abertura e o computador permanecem inalterados. */
     @media screen and (max-width:850px){
       html body .ace-header-v6:has(#aceMobileHeader.${HOST_CLASS}){
-        min-height:148px !important;
-        height:148px !important;
+        min-height:156px !important;
+        height:156px !important;
         overflow:visible !important;
       }
-      html body #aceMobileHeader.${HOST_CLASS}{
-        padding-top:30px !important;
-        min-height:148px !important;
-        height:148px !important;
+      html body #aceMobileHeader.${HOST_CLASS},
+      html[data-ace-font-level] body #aceMobileHeader.${HOST_CLASS}{
+        padding-top:34px !important;
+        min-height:156px !important;
+        height:156px !important;
         overflow:visible !important;
       }
       html[data-ace-font-level] body .ace-header-v6:has(#aceMobileHeader.${HOST_CLASS}),
