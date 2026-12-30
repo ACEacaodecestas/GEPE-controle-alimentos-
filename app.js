@@ -1069,7 +1069,7 @@ const ACE_SKIP_STARTUP_SPLASH_ONCE_KEY =
 // ============================================================
 
 const ACE_APP_BUILD_VERSION =
-  "2026.10.20-menu-grupos-visiveis-v117";
+  "2026.12.30-biometria-v184";
 
 window.ACE_APP_BUILD_VERSION =
   ACE_APP_BUILD_VERSION;
@@ -1081,7 +1081,8 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tLvr-LHX18qGGjGzkFVs6A_Alh83jMm
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
+  SUPABASE_PUBLISHABLE_KEY,
+  { auth: { experimental: { passkey: true } } }
 );
 
 // Um convite abre o mesmo formulário seguro usado para criar uma nova senha.
@@ -11642,6 +11643,191 @@ async function updateRecoveredPassword() {
 // 5. TELA DE LOGIN
 // ============================================================
 
+// ============================================================
+// ACE V184 - PASSKEYS / BIOMETRIA (SUPABASE AUTH + WEBAUTHN)
+// A biometria é processada pelo sistema do aparelho; não pela aplicação.
+// O servidor verifica a chave, cria a sessão e mantém a autorização ACE.
+// ============================================================
+let aceLoginSubmissionBusy = false;
+
+function acePasskeyBrowserSupported() {
+  return window.isSecureContext === true &&
+    typeof window.PublicKeyCredential === "function" &&
+    typeof navigator.credentials?.create === "function" &&
+    typeof navigator.credentials?.get === "function" &&
+    typeof supabaseClient.auth.registerPasskey === "function" &&
+    typeof supabaseClient.auth.signInWithPasskey === "function";
+}
+
+function acePasskeyErrorMessage(error) {
+  const code = String(error?.code || "").toLowerCase();
+  const message = String(error?.message || "").toLowerCase();
+  const name = String(error?.name || "").toLowerCase();
+  const details = code + " " + message + " " + name;
+  if (details.includes("ace_acesso_nao_autorizado") || details.includes("ace_seguranca_nao_configurada")) {
+    return traduzirErroLogin(error);
+  }
+  if (code === "passkey_disabled" || details.includes("passkey_disabled") || details.includes("passkey authentication is not enabled")) {
+    return "A biometria ainda não foi habilitada no servidor do ACE. Use e-mail e senha.";
+  }
+  if (details.includes("ace_passkey_unsupported") || details.includes("notsupportederror") || details.includes("not supported") || details.includes("webauthn_not_supported")) {
+    return "Este navegador ou aparelho não oferece suporte a chaves de acesso. Use e-mail e senha.";
+  }
+  if (details.includes("ace_passkey_connection") || isAceNetworkError(error)) {
+    return "A biometria precisa de internet. Você ainda pode entrar com e-mail e senha, inclusive no modo offline já preparado.";
+  }
+  if (details.includes("ace_passkey_account_changed")) {
+    return "A sessão mudou. Entre novamente antes de gerenciar a biometria.";
+  }
+  if (code === "webauthn_credential_exists") {
+    return "Já existe uma chave de acesso cadastrada neste autenticador. Consulte Minha conta.";
+  }
+  if (code === "webauthn_credential_not_found") {
+    return "Chave de acesso não encontrada no ACE. Entre com e-mail e senha e ative a biometria novamente.";
+  }
+  if (code === "too_many_passkeys") {
+    return "Limite de chaves atingido. Remova uma chave antiga em Minha conta.";
+  }
+  if (details.includes("notallowed") || details.includes("aborterror") || details.includes("cancel") || details.includes("denied")) {
+    return "Biometria cancelada ou nenhuma chave disponível. Você pode tentar novamente ou entrar com e-mail e senha.";
+  }
+  if (code === "user_banned" || code === "email_not_confirmed" || code === "phone_not_confirmed") {
+    return "A conta não está liberada para entrar. Procure um administrador.";
+  }
+  return "Não foi possível concluir a biometria. Tente novamente ou use e-mail e senha.";
+}
+
+function aceSetLoginPasskeyButtonsBusy(busy) {
+  const supported = acePasskeyBrowserSupported();
+  for (const id of ["acePasskeyLoginButton", "acePasskeyActivationButton"]) {
+    const button = document.getElementById(id);
+    if (button) button.disabled = !!busy || !supported;
+  }
+}
+
+function acePrepareLoginPasskeys() {
+  const button = document.getElementById("acePasskeyLoginButton");
+  const hint = document.getElementById("acePasskeyLoginHint");
+  if (!button) return;
+  aceSetLoginPasskeyButtonsBusy(aceLoginSubmissionBusy);
+  if (!acePasskeyBrowserSupported() && hint) {
+    hint.textContent = "Biometria indisponível neste navegador. O login com senha continua funcionando.";
+  }
+  button.addEventListener("click", aceLoginWithPasskey);
+}
+
+async function aceRequirePasskeyConnection() {
+  await refreshAceNetworkState();
+  if (!aceIsOnline()) throw new Error("ACE_PASSKEY_CONNECTION");
+}
+
+// Não usa uma identidade de cache para cadastrar ou revogar chaves.
+// O usuário autenticado no servidor deve ser a mesma conta aberta na tela.
+async function aceVerifyPasskeyAccount(expectedUserId) {
+  if (!expectedUserId || currentUser?.id !== expectedUserId) {
+    throw new Error("ACE_PASSKEY_ACCOUNT_CHANGED");
+  }
+  await aceRequirePasskeyConnection();
+  const { data, error } = await supabaseClient.auth.getUser();
+  if (error) throw error;
+  if (data?.user?.id !== expectedUserId || currentUser?.id !== expectedUserId) {
+    throw new Error("ACE_PASSKEY_ACCOUNT_CHANGED");
+  }
+  await loadAceOnlineAccess(data.user);
+  if (currentUser?.id !== expectedUserId) throw new Error("ACE_PASSKEY_ACCOUNT_CHANGED");
+}
+
+async function aceRegisterPasskey(expectedUserId) {
+  if (!acePasskeyBrowserSupported()) throw new Error("ACE_PASSKEY_UNSUPPORTED");
+  await aceVerifyPasskeyAccount(expectedUserId);
+  const { data, error } = await supabaseClient.auth.registerPasskey();
+  if (error) throw error;
+  if (!data?.id) throw new Error("ACE_PASSKEY_REGISTRATION_FAILED");
+  return data;
+}
+
+async function aceLoginWithPasskey() {
+  if (aceLoginSubmissionBusy) return;
+  const form = document.getElementById("loginForm");
+  if (!form) return;
+
+  const button = document.getElementById("loginButton");
+  const errorBox = document.getElementById("loginError");
+  const loading = document.getElementById("loginLoading");
+  aceLoginSubmissionBusy = true;
+  window.aceInteractiveLoginInProgress = true;
+  button.disabled = true;
+  aceSetLoginPasskeyButtonsBusy(true);
+  errorBox.classList.remove("show");
+  errorBox.textContent = "";
+  loading.textContent = "Aguardando a confirmação no aparelho...";
+
+  let sessionEstablished = false;
+  try {
+    if (!acePasskeyBrowserSupported()) throw new Error("ACE_PASSKEY_UNSUPPORTED");
+    await aceRequirePasskeyConnection();
+
+    // O SDK conduz todo o desafio WebAuthn e retorna uma sessão real.
+    const { data, error } = await supabaseClient.auth.signInWithPasskey();
+    if (error) throw error;
+    sessionEstablished = !!data?.session;
+    const user = data?.user;
+    if (!data?.session?.user?.id || !user?.id || data.session.user.id !== user.id) {
+      throw new Error("ACE_PASSKEY_SESSION_INVALID");
+    }
+
+    // Mesma validação de conta ativa e de permissões do login com senha.
+    const access = await loadAceOnlineAccess(user);
+    currentUser = user;
+    aceOfflineEncryptionKey = null;
+    saveOfflineUser(user);
+    refreshAceOfflineAuthorization(user.email, access);
+    localStorage.setItem(ACE_OFFLINE_LOGOUT_KEY, "0");
+    rememberCurrentUser();
+
+    // A passkey não fornece senha: não cria verificador offline nem
+    // desbloqueia o banco local criptografado. O login offline continua
+    // usando o procedimento original com a senha.
+    window.aceInvitePasswordSetupActive = false;
+    window.acePasswordRecoveryActive = false;
+    window.acePasswordResetCompleted = false;
+    window.aceSuppressSignedOutReloadUntil = 0;
+    clearAceAuthActionUrl();
+
+    window.aceShowStartupShield?.();
+    document.getElementById("loginScreen")?.remove();
+    await initApp();
+  } catch (err) {
+    if (sessionEstablished) {
+      try {
+        window.aceSecuritySigningOut = true;
+        const { error } = await supabaseClient.auth.signOut({ scope: "local" });
+        if (error) window.aceSecuritySigningOut = false;
+      } catch {
+        window.aceSecuritySigningOut = false;
+      }
+      currentUser = null;
+      aceCurrentAccess = null;
+    }
+    if (!document.getElementById("loginScreen")) createLoginScreen();
+    window.aceHideStartupShield?.();
+    const box = document.getElementById("loginError");
+    if (box) {
+      box.textContent = acePasskeyErrorMessage(err);
+      box.classList.add("show");
+    }
+  } finally {
+    window.aceInteractiveLoginInProgress = false;
+    aceLoginSubmissionBusy = false;
+    const normal = document.getElementById("loginButton");
+    if (normal) normal.disabled = false;
+    const status = document.getElementById("loginLoading");
+    if (status) status.textContent = "";
+    aceSetLoginPasskeyButtonsBusy(false);
+  }
+}
+
+
 function createLoginScreen(preferredEmail = "") {
 
   if (document.getElementById("loginScreen")) {
@@ -11795,6 +11981,72 @@ function createLoginScreen(preferredEmail = "") {
       opacity:.65;
       cursor:not-allowed;
     }
+
+    /* ACE V184: a tela continua navegável em celulares com fonte grande. */
+    #loginScreen{
+      overflow-y:auto;
+      box-sizing:border-box;
+      align-items:flex-start;
+      overscroll-behavior:contain;
+    }
+    #loginScreen .login-box{
+      margin:auto 0;
+      box-sizing:border-box;
+      flex-shrink:0;
+    }
+    @media(max-height:760px){
+      #loginScreen{padding-top:38px;}
+    }
+    #loginScreen .ace-passkey-login-actions{
+      display:grid;
+      gap:6px;
+      margin-top:13px;
+      padding-top:13px;
+      border-top:1px solid #e1e9ee;
+    }
+    #loginScreen .ace-passkey-enter,
+    #loginScreen .ace-passkey-activate{
+      width:100%;
+      min-height:44px;
+      box-sizing:border-box;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:9px;
+      padding:10px 12px;
+      font:inherit;
+      font-weight:800;
+      border-radius:10px;
+      cursor:pointer;
+      white-space:normal;
+    }
+    #loginScreen .ace-passkey-enter{
+      border:1px solid #138364;
+      color:#087853;
+      background:#edf9f3;
+    }
+    #loginScreen .ace-passkey-activate{
+      border:0;
+      color:#0b4b7a;
+      background:transparent;
+      min-height:36px;
+    }
+    #loginScreen .ace-passkey-enter svg{
+      width:24px;height:24px;flex:none;
+      fill:none;stroke:currentColor;stroke-width:1.7;
+      stroke-linecap:round;stroke-linejoin:round;
+    }
+    #loginScreen .ace-passkey-enter:disabled,
+    #loginScreen .ace-passkey-activate:disabled{
+      opacity:.55;cursor:not-allowed;
+    }
+    #loginScreen .ace-passkey-login-hint{
+      color:#617386;
+      font-size:12px;
+      line-height:1.4;
+      text-align:center;
+    }
+
 
 
     .hidden{
@@ -12031,6 +12283,25 @@ function createLoginScreen(preferredEmail = "") {
           🔐 Entrar
         </button>
 
+        <div class="ace-passkey-login-actions">
+          <button id="acePasskeyLoginButton" class="ace-passkey-enter" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 3a9 9 0 0 0-9 9v2"/>
+              <path d="M5 19c1.3-2.2 2-4.5 2-7a5 5 0 0 1 10 0c0 3.2-.7 6.1-2.1 9"/>
+              <path d="M9 22a22 22 0 0 0 3-10"/>
+              <path d="M12 3a9 9 0 0 1 9 9c0 2.2-.3 4.4-1 6.4"/>
+              <path d="M9 12a3 3 0 0 1 6 0"/>
+            </svg>
+            <span>Entrar com biometria</span>
+          </button>
+          <button id="acePasskeyActivationButton" class="ace-passkey-activate" type="submit">
+            Ativar biometria
+          </button>
+          <div id="acePasskeyLoginHint" class="ace-passkey-login-hint">
+            Para ativar pela primeira vez, informe e-mail e senha.
+          </div>
+        </div>
+
         <button
           id="forgotPasswordButton"
           class="forgot-password-button"
@@ -12105,6 +12376,8 @@ function createLoginScreen(preferredEmail = "") {
   document
     .getElementById("loginForm")
     .addEventListener("submit", loginUser);
+
+  acePrepareLoginPasskeys();
 
 
   const loginPassword =
@@ -12733,9 +13006,8 @@ async function signupUser(e) {
 async function loginUser(e) {
 
   e.preventDefault();
-
-  // Confere a conectividade REAL do Android antes de autenticar.
-  await refreshAceNetworkState();
+  if (aceLoginSubmissionBusy) return;
+  const activatePasskey = e.submitter?.id === "acePasskeyActivationButton";
 
   const email =
     document.getElementById("loginEmail").value.trim();
@@ -12757,6 +13029,8 @@ async function loginUser(e) {
 
   error.textContent = "";
 
+  aceLoginSubmissionBusy = true;
+  aceSetLoginPasskeyButtonsBusy(true);
   button.disabled = true;
 
   button.textContent = "Entrando...";
@@ -12765,6 +13039,15 @@ async function loginUser(e) {
 
 
   try {
+    // Confere a conectividade REAL do Android antes de autenticar.
+    await refreshAceNetworkState();
+
+    if (activatePasskey && !acePasskeyBrowserSupported()) {
+      throw new Error("ACE_PASSKEY_UNSUPPORTED");
+    }
+    if (activatePasskey && !aceIsOnline()) {
+      throw new Error("ACE_PASSKEY_CONNECTION");
+    }
 
     // ========================================================
     // LOGIN OFFLINE
@@ -12887,6 +13170,25 @@ async function loginUser(e) {
       currentUser
     );
 
+    // Cadastro exclusivamente após senha validada e conta ACE autorizada.
+    // Se o usuário cancelar ou o servidor ainda não estiver configurado,
+    // mantém o login normal e informa que a chave não foi criada.
+    let passkeyNotice = "";
+    let passkeyRegistered = false;
+    if (activatePasskey) {
+      loading.textContent = "Confirme a biometria no seu aparelho...";
+      try {
+        await aceRegisterPasskey(currentUser.id);
+        passkeyRegistered = true;
+        passkeyNotice = "Biometria ativada. No próximo acesso, use Entrar com biometria.";
+      } catch (passkeyError) {
+        if (/ACE_ACESSO_NAO_AUTORIZADO|ACE_SEGURANCA_NAO_CONFIGURADA|ACE_PASSKEY_ACCOUNT_CHANGED/.test(String(passkeyError?.message || ""))) {
+          throw passkeyError;
+        }
+        passkeyNotice = acePasskeyErrorMessage(passkeyError);
+      }
+    }
+
     window.aceShowStartupShield?.();
 
     document
@@ -12901,6 +13203,14 @@ async function loginUser(e) {
     // já não é mais necessária.
     window.aceSuppressSignedOutReloadUntil = 0;
 
+    if (passkeyNotice && currentUser?.id === data.user?.id && !document.getElementById("loginScreen")) {
+      if (passkeyRegistered) {
+        void showAceSuccess(passkeyNotice, "Biometria");
+      } else {
+        void showAceMessage("Login com senha concluído. A biometria não foi ativada. " + passkeyNotice, "Biometria");
+      }
+    }
+
   } catch (err) {
 
     window.aceInteractiveLoginInProgress = false;
@@ -12909,7 +13219,8 @@ async function loginUser(e) {
 
     if (
       String(err?.message || "").includes("ACE_ACESSO_NAO_AUTORIZADO") ||
-      String(err?.message || "").includes("ACE_SEGURANCA_NAO_CONFIGURADA")
+      String(err?.message || "").includes("ACE_SEGURANCA_NAO_CONFIGURADA") ||
+      (activatePasskey && String(err?.message || "").includes("ACE_PASSKEY_ACCOUNT_CHANGED"))
     ) {
       try {
         window.aceSecuritySigningOut = true;
@@ -12924,7 +13235,7 @@ async function loginUser(e) {
     // A internet pode cair entre o clique em Entrar e a resposta
     // do Supabase. Nesse caso, tenta o acesso offline automaticamente.
     if (
-      isAceNetworkError(err)
+      !activatePasskey && isAceNetworkError(err)
     ) {
 
       setAceNetworkState(
@@ -13005,7 +13316,12 @@ async function loginUser(e) {
 
 
     error.textContent =
-      traduzirErroLogin(err);
+      activatePasskey && (
+        String(err?.message || "").includes("ACE_PASSKEY_") ||
+        isAceNetworkError(err)
+      )
+        ? acePasskeyErrorMessage(err)
+        : traduzirErroLogin(err);
 
     error.classList.add("show");
 
@@ -13015,6 +13331,15 @@ async function loginUser(e) {
 
     loading.textContent = "";
 
+  } finally {
+    aceLoginSubmissionBusy = false;
+    window.aceInteractiveLoginInProgress = false;
+    const normal = document.getElementById("loginButton");
+    if (normal) {
+      normal.disabled = false;
+      normal.textContent = "🔐 Entrar";
+    }
+    aceSetLoginPasskeyButtonsBusy(false);
   }
 
 }
@@ -54488,6 +54813,124 @@ async function aceSyncPendingAvatar() {
 // MODAL MINHA CONTA
 // ------------------------------------------------------------
 
+// Gerenciamento individual das passkeys, dentro de Minha conta.
+function aceSetupAccountPasskeys(modal) {
+  const panel = modal.querySelector("#aceAccountPasskeys");
+  if (!panel) return;
+  const expectedUserId = currentUser?.id;
+  const status = panel.querySelector("#acePasskeyAccountStatus");
+  const list = panel.querySelector("#acePasskeyAccountList");
+  const activate = panel.querySelector("#acePasskeyAccountActivate");
+  const refresh = panel.querySelector("#acePasskeyAccountRefresh");
+  let busy = false;
+  const active = () => panel.isConnected && currentUser?.id === expectedUserId;
+  const canManage = () => !!expectedUserId &&
+    typeof supabaseClient.auth.passkey?.list === "function" &&
+    typeof supabaseClient.auth.passkey?.delete === "function";
+
+  function setBusy(value) {
+    busy = value;
+    activate.disabled = value || !acePasskeyBrowserSupported();
+    refresh.disabled = value || !canManage();
+    list.querySelectorAll("button").forEach(button => { button.disabled = value; });
+  }
+
+  async function loadList() {
+    if (!active()) return;
+    if (!canManage()) {
+      list.replaceChildren();
+      status.textContent = "Gerenciamento de chaves indisponível nesta versão do navegador.";
+      return;
+    }
+    await aceVerifyPasskeyAccount(expectedUserId);
+    const { data, error } = await supabaseClient.auth.passkey.list();
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("ACE_PASSKEY_LIST_INVALID");
+    if (!active()) return;
+    list.replaceChildren();
+    if (!data.length) {
+      status.textContent = "Nenhuma chave de acesso cadastrada.";
+      return;
+    }
+    status.textContent = data.length === 1 ? "1 chave cadastrada." : `${data.length} chaves cadastradas.`;
+    for (const key of data) {
+      if (!key?.id) continue;
+      const row = document.createElement("div");
+      row.className = "ace-passkey-account-row";
+      const info = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = key.friendly_name || "Chave de acesso";
+      info.appendChild(name);
+      const date = new Date(key.created_at || "");
+      if (Number.isFinite(date.getTime())) {
+        const detail = document.createElement("small");
+        detail.textContent = "Criada em " + date.toLocaleDateString("pt-BR");
+        info.appendChild(detail);
+      }
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "ace-passkey-remove";
+      remove.textContent = "Desativar";
+      remove.setAttribute("aria-label", "Desativar " + name.textContent);
+      remove.disabled = busy;
+      remove.addEventListener("click", () => run(async () => {
+        const confirmed = await showAceConfirm(
+          "Desativar esta chave de acesso? Ela pode estar sincronizada em outros aparelhos. Seu login com senha continuará disponível.",
+          "Desativar biometria",
+          { confirmLabel: "Desativar", cancelLabel: "Cancelar" }
+        );
+        if (!confirmed || !active()) return;
+        await aceVerifyPasskeyAccount(expectedUserId);
+        const { error } = await supabaseClient.auth.passkey.delete({ passkeyId: key.id });
+        if (error) throw error;
+        await loadList();
+        if (active()) status.textContent = "Chave desativada. " + status.textContent;
+      }));
+      row.append(info, remove);
+      list.appendChild(row);
+    }
+  }
+
+  async function run(action) {
+    if (busy || !active()) return;
+    setBusy(true);
+    try {
+      await action();
+    } catch (error) {
+      if (active()) status.textContent = acePasskeyErrorMessage(error);
+    } finally {
+      if (active()) setBusy(false);
+    }
+  }
+
+  panel.addEventListener("toggle", () => {
+    if (panel.open) run(async () => {
+      status.textContent = "Consultando suas chaves...";
+      await loadList();
+    });
+  });
+  refresh.addEventListener("click", () => run(async () => {
+    status.textContent = "Consultando suas chaves...";
+    await loadList();
+  }));
+  activate.addEventListener("click", () => run(async () => {
+    status.textContent = "Confirme no seu aparelho...";
+    await aceRegisterPasskey(expectedUserId);
+    if (!active()) return;
+    status.textContent = "Chave cadastrada com sucesso.";
+    // A criação já foi confirmada pelo servidor. Não confundir eventual
+    // falha de atualização da lista com falha no cadastro.
+    try {
+      await loadList();
+      if (active()) status.textContent = "Chave cadastrada com sucesso. " + status.textContent;
+    } catch (error) {
+      if (active()) status.textContent = "Chave cadastrada. Atualize a lista quando houver internet.";
+    }
+  }));
+  setBusy(false);
+}
+
+
 function openAceMyAccount() {
 
   document
@@ -54601,6 +55044,19 @@ function openAceMyAccount() {
         quando houver internet, é sincronizada com sua conta.
       </div>
 
+      <details id="aceAccountPasskeys" class="ace-passkey-account">
+        <summary>Biometria e chaves de acesso</summary>
+        <div class="ace-passkey-account-content">
+          <div class="ace-passkey-account-help">
+            Cadastre apenas em aparelhos de confiança. Uma chave pode estar sincronizada em mais de um aparelho.
+          </div>
+          <button id="acePasskeyAccountActivate" type="button" class="ace-passkey-account-primary">Ativar biometria</button>
+          <div id="acePasskeyAccountStatus" role="status" aria-live="polite"></div>
+          <div id="acePasskeyAccountList"></div>
+          <button id="acePasskeyAccountRefresh" type="button" class="ace-passkey-account-refresh">Atualizar chaves</button>
+        </div>
+      </details>
+
     </div>
 
   `;
@@ -54612,6 +55068,7 @@ function openAceMyAccount() {
 
 
   updateAceAvatarElements();
+  aceSetupAccountPasskeys(modal);
 
 
   const close =
@@ -55958,6 +56415,47 @@ function ensureAceProfessionalLayoutStyles() {
       font-size:12px;
       line-height:1.45;
     }
+
+    /* ACE V184: seção opcional, sem alterar as ações de foto. */
+    #aceMyAccountModal .ace-profile-modal-card{
+      max-height:calc(100vh - 40px);
+      max-height:calc(100dvh - 40px);
+      overflow-y:auto;
+      overscroll-behavior:contain;
+    }
+    #aceAccountPasskeys{
+      margin-top:14px;text-align:left;border:1px solid #d5e4ed;
+      border-radius:12px;background:#fbfdff;
+    }
+    #aceAccountPasskeys summary{
+      padding:13px;color:#0b4b7a;cursor:pointer;font-weight:800;
+      overflow-wrap:anywhere;
+    }
+    #aceAccountPasskeys .ace-passkey-account-content{
+      display:grid;gap:10px;padding:0 12px 12px;
+    }
+    #aceAccountPasskeys .ace-passkey-account-help,
+    #acePasskeyAccountStatus{color:#566b7d;font-size:12px;line-height:1.45;}
+    #aceAccountPasskeys button{
+      min-height:40px;border:1px solid #bfd6e3;border-radius:9px;
+      padding:8px 10px;font:inherit;font-weight:800;cursor:pointer;
+      white-space:normal;overflow-wrap:anywhere;color:#0b4b7a;background:#fff;
+    }
+    #aceAccountPasskeys button:disabled{opacity:.55;cursor:not-allowed;}
+    #aceAccountPasskeys .ace-passkey-account-primary{
+      border-color:#138364;background:#edf9f3;color:#087853;
+    }
+    #acePasskeyAccountList{display:grid;gap:8px;}
+    #aceAccountPasskeys .ace-passkey-account-row{
+      min-width:0;display:flex;align-items:center;justify-content:space-between;
+      flex-wrap:wrap;gap:8px;padding:9px;border:1px solid #e0e9ef;
+      border-radius:9px;background:#fff;
+    }
+    #aceAccountPasskeys .ace-passkey-account-row>div{flex:1 1 100px;min-width:0;overflow-wrap:anywhere;}
+    #aceAccountPasskeys .ace-passkey-account-row strong{display:block;color:#204760;font-size:13px;}
+    #aceAccountPasskeys .ace-passkey-account-row small{display:block;color:#617386;font-size:11px;margin-top:3px;}
+    #aceAccountPasskeys .ace-passkey-remove{border-color:#e8b8b4;color:#b42318;background:#fff5f4;}
+
 
 
     /* DESKTOP: preserva o layout atual */
