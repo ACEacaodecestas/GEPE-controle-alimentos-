@@ -674,7 +674,7 @@ const ACE_SKIP_STARTUP_SPLASH_ONCE_KEY =
 
   navigator.serviceWorker
     .register(
-      "/GEPE-controle-alimentos-/sw.js?v=ace-20261110-v154-restauracao-segura-inventario",
+      "/GEPE-controle-alimentos-/sw.js?v=ace-v186",
       {
         scope: "/GEPE-controle-alimentos-/",
         updateViaCache: "none"
@@ -1069,7 +1069,7 @@ const ACE_SKIP_STARTUP_SPLASH_ONCE_KEY =
 // ============================================================
 
 const ACE_APP_BUILD_VERSION =
-  "2026.12.31-biometria-compacta-v185";
+  "2026.12.31-biometria-corrigida-v186";
 
 window.ACE_APP_BUILD_VERSION =
   ACE_APP_BUILD_VERSION;
@@ -11650,21 +11650,42 @@ async function updateRecoveredPassword() {
 // ============================================================
 let aceLoginSubmissionBusy = false;
 
-// V185: preferência exclusivamente visual deste navegador. Não contém
-// identidade, credencial ou biometria e nunca autoriza uma sessão.
+// V186: preferência exclusivamente visual. Não guarda credenciais, dados
+// biométricos ou identidade e nunca substitui a autenticação do servidor.
 const ACE_PASSKEY_COMPACT_UI_KEY = "ace.passkey.compact-ui.v1";
+const ACE_PASSKEY_UI_COOKIE = "ace_passkey_ui_v1";
 let acePasskeyCompactFallback = false;
+let acePasskeyCompactMemory = null;
 
 function aceHasPasskeyCompactPreference() {
-  try { return localStorage.getItem(ACE_PASSKEY_COMPACT_UI_KEY) === "1"; }
-  catch { return false; }
+  if (acePasskeyCompactMemory !== null) return acePasskeyCompactMemory;
+  // Mantém o indicador anterior e usa armazenamento redundante para
+  // navegadores/PWAs que limpam ou restringem uma das alternativas.
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try {
+      const value = window[name].getItem(ACE_PASSKEY_COMPACT_UI_KEY);
+      if (value === "1" || value === "0") return value === "1";
+    } catch { }
+  }
+  try {
+    return document.cookie.split(";").some(part =>
+      part.trim() === ACE_PASSKEY_UI_COOKIE + "=1");
+  } catch { return false; }
 }
 
 function aceSetPasskeyCompactPreference(enabled) {
+  acePasskeyCompactMemory = !!enabled;
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try {
+      // O zero explícito impede a recuperação de uma indicação antiga.
+      window[name].setItem(ACE_PASSKEY_COMPACT_UI_KEY, enabled ? "1" : "0");
+    } catch { }
+  }
   try {
-    if (enabled) localStorage.setItem(ACE_PASSKEY_COMPACT_UI_KEY, "1");
-    else localStorage.removeItem(ACE_PASSKEY_COMPACT_UI_KEY);
-  } catch { /* Armazenamento bloqueado: mantém o layout convencional. */ }
+    document.cookie = ACE_PASSKEY_UI_COOKIE + "=" + (enabled ? "1" : "0") +
+      "; Path=/GEPE-controle-alimentos-/; Max-Age=" +
+      (enabled ? "31536000" : "0") + "; SameSite=Lax; Secure";
+  } catch { }
   acePasskeyCompactFallback = false;
 }
 
@@ -11673,18 +11694,15 @@ function aceRefreshLoginPasskeyAppearance(forceStandard = false) {
   const button = document.getElementById("acePasskeyLoginButton");
   const activate = document.getElementById("acePasskeyActivationButton");
   const hint = document.getElementById("acePasskeyLoginHint");
-  const normalIcon = document.getElementById("acePasskeyStandardIcon");
-  const normalLabel = document.getElementById("acePasskeyStandardLabel");
-  const compactContent = document.getElementById("acePasskeyCompactContent");
-  if (!button || !activate || !hint || !normalIcon || !normalLabel || !compactContent) return;
+  const caption = document.getElementById("acePasskeyImageCaption");
+  if (!button || !activate || !hint || !caption) return;
   const supported = acePasskeyBrowserSupported();
   const compact = supported && !acePasskeyCompactFallback && aceHasPasskeyCompactPreference();
-  button.classList.toggle("ace-passkey-ready", compact);
+  // A imagem fica sempre visível; somente as opções de cadastro mudam.
+  button.classList.toggle("ace-passkey-enrolled", compact);
   button.setAttribute("aria-label", "Entrar com biometria");
   button.title = "Entrar com biometria";
-  normalIcon.toggleAttribute("hidden", compact);
-  normalLabel.hidden = compact;
-  compactContent.hidden = !compact;
+  caption.textContent = compact ? "Toque para entrar" : "Entrar com biometria";
   activate.hidden = compact;
   hint.hidden = compact;
   hint.textContent = supported
@@ -11821,6 +11839,9 @@ async function aceLoginWithPasskey() {
     // Mesma validação de conta ativa e de permissões do login com senha.
     const access = await loadAceOnlineAccess(user);
     currentUser = user;
+    // O servidor confirmou a passkey e a autorização ACE. Grava antes
+    // de carregar o painel, que pode demorar ou ser interrompido.
+    aceSetPasskeyCompactPreference(true);
     aceOfflineEncryptionKey = null;
     saveOfflineUser(user);
     refreshAceOfflineAuthorization(user.email, access);
@@ -11839,10 +11860,6 @@ async function aceLoginWithPasskey() {
     window.aceShowStartupShield?.();
     document.getElementById("loginScreen")?.remove();
     await initApp();
-    // Também migra usuários que já haviam ativado na V184.
-    if (currentUser?.id === user.id && !document.getElementById("loginScreen")) {
-      aceSetPasskeyCompactPreference(true);
-    }
   } catch (err) {
     if (sessionEstablished) {
       try {
@@ -12099,7 +12116,7 @@ function createLoginScreen(preferredEmail = "") {
       text-align:center;
     }
 
-    /* V185: imagem original do usuário, embutida; nenhum acesso externo.
+    /* V186: arquivo original do usuário servido pelo próprio ACE.
        Botão acessível e área de toque grande, com leitura apenas decorativa. */
     #loginScreen .ace-passkey-login-actions [hidden]{
       display:none !important;
@@ -12406,20 +12423,12 @@ function createLoginScreen(preferredEmail = "") {
         </button>
 
         <div class="ace-passkey-login-actions">
-          <button id="acePasskeyLoginButton" class="ace-passkey-enter" type="button" aria-label="Entrar com biometria">
-            <svg id="acePasskeyStandardIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M12 3a9 9 0 0 0-9 9v2"/>
-              <path d="M5 19c1.3-2.2 2-4.5 2-7a5 5 0 0 1 10 0c0 3.2-.7 6.1-2.1 9"/>
-              <path d="M9 22a22 22 0 0 0 3-10"/>
-              <path d="M12 3a9 9 0 0 1 9 9c0 2.2-.3 4.4-1 6.4"/>
-              <path d="M9 12a3 3 0 0 1 6 0"/>
-            </svg>
-            <span id="acePasskeyStandardLabel">Entrar com biometria</span>
-            <span id="acePasskeyCompactContent" class="ace-passkey-compact-content" hidden>
+          <button id="acePasskeyLoginButton" class="ace-passkey-enter ace-passkey-ready" type="button" aria-label="Entrar com biometria">
+            <span id="acePasskeyCompactContent" class="ace-passkey-compact-content">
               <span class="ace-passkey-visual">
-                <img src="data:image/webp;base64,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" alt="" width="555" height="403" draggable="false">
+                <img src="ace-biometria.webp?v=186" alt="" width="555" height="403" draggable="false">
               </span>
-              <span>Toque para entrar</span>
+              <span id="acePasskeyImageCaption">Entrar com biometria</span>
             </span>
           </button>
           <button id="acePasskeyActivationButton" class="ace-passkey-activate" type="submit">
@@ -12440,6 +12449,7 @@ function createLoginScreen(preferredEmail = "") {
 
         <div class="login-loading" style="margin-top:12px;line-height:1.45">
           Novos acessos são enviados pelos administradores.
+          <span style="display:block;margin-top:5px;font-size:10px;color:#748393">V186</span>
         </div>
 
         <div
@@ -51452,7 +51462,7 @@ function setupPWA() {
         navigator
           .serviceWorker
           .register(
-            "/GEPE-controle-alimentos-/sw.js?v=ace-20261104-startup-prepaint-v141",
+            "/GEPE-controle-alimentos-/sw.js?v=ace-v186",
             {
               scope:
                 "/GEPE-controle-alimentos-/",
