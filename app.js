@@ -674,7 +674,7 @@ const ACE_SKIP_STARTUP_SPLASH_ONCE_KEY =
 
   navigator.serviceWorker
     .register(
-      "/GEPE-controle-alimentos-/sw.js?v=ace-v186",
+      "/GEPE-controle-alimentos-/sw.js?v=ace-v187",
       {
         scope: "/GEPE-controle-alimentos-/",
         updateViaCache: "none"
@@ -1069,7 +1069,7 @@ const ACE_SKIP_STARTUP_SPLASH_ONCE_KEY =
 // ============================================================
 
 const ACE_APP_BUILD_VERSION =
-  "2026.12.31-biometria-corrigida-v186";
+  "2026.12.31-biometria-texto-v187";
 
 window.ACE_APP_BUILD_VERSION =
   ACE_APP_BUILD_VERSION;
@@ -11702,7 +11702,7 @@ function aceRefreshLoginPasskeyAppearance(forceStandard = false) {
   button.classList.toggle("ace-passkey-enrolled", compact);
   button.setAttribute("aria-label", "Entrar com biometria");
   button.title = "Entrar com biometria";
-  caption.textContent = compact ? "Toque para entrar" : "Entrar com biometria";
+  caption.textContent = "Aperte para entrar";
   activate.hidden = compact;
   hint.hidden = compact;
   hint.textContent = supported
@@ -12428,7 +12428,7 @@ function createLoginScreen(preferredEmail = "") {
               <span class="ace-passkey-visual">
                 <img src="ace-biometria.webp?v=186" alt="" width="555" height="403" draggable="false">
               </span>
-              <span id="acePasskeyImageCaption">Entrar com biometria</span>
+              <span id="acePasskeyImageCaption">Aperte para entrar</span>
             </span>
           </button>
           <button id="acePasskeyActivationButton" class="ace-passkey-activate" type="submit">
@@ -12449,7 +12449,7 @@ function createLoginScreen(preferredEmail = "") {
 
         <div class="login-loading" style="margin-top:12px;line-height:1.45">
           Novos acessos são enviados pelos administradores.
-          <span style="display:block;margin-top:5px;font-size:10px;color:#748393">V186</span>
+          <span style="display:block;margin-top:5px;font-size:10px;color:#748393">V187</span>
         </div>
 
         <div
@@ -51462,7 +51462,7 @@ function setupPWA() {
         navigator
           .serviceWorker
           .register(
-            "/GEPE-controle-alimentos-/sw.js?v=ace-v186",
+            "/GEPE-controle-alimentos-/sw.js?v=ace-v187",
             {
               scope:
                 "/GEPE-controle-alimentos-/",

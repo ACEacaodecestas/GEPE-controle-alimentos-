@@ -4,7 +4,7 @@
 // ============================================================
 
 const ACE_CACHE_VERSION =
-  "controle-alimentos-biometria-20261231-v186";
+  "controle-alimentos-biometria-20261231-v187";
 
 const ACE_APP_BASE =
   "/GEPE-controle-alimentos-/";
@@ -13,7 +13,7 @@ const ACE_CORE_FILES = [
   ACE_APP_BASE,
   `${ACE_APP_BASE}index.html`,
   `${ACE_APP_BASE}style.css?v=gepe-v99`,
-  `${ACE_APP_BASE}app.js?v=gepe-v186`,
+  `${ACE_APP_BASE}app.js?v=gepe-v187`,
   `${ACE_APP_BASE}manifest-v3.json`,
   `${ACE_APP_BASE}ace-biometria.webp?v=186`,
   `${ACE_APP_BASE}icon-192.png`,
